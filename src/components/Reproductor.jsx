@@ -3,6 +3,7 @@ import { Play, Pause, SkipBack, SkipForward, ListMusic, Volume2, VolumeX, Heart,
 import SongCover from "./SongCover";
 import SongRow from "./SongRow";
 import { songCountText } from "../utils";
+import { leerVolumen, guardarVolumen } from "../cookieConsent";
 
 export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists}) {
     const [queue, setQueue] = useState(false)
@@ -35,7 +36,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
     const audioRef=useRef(null);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(70);
+    const [volume, setVolume] = useState(() => leerVolumen(70)); // Lee el volumen guardado con la coockie o usa 70 como valor predeterminado
     const [muted, setMuted] = useState(false);
     const silent = muted || volume === 0;
 
@@ -58,7 +59,9 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
         }
     }, [volume, muted]);
 
+
     function changeVolume(e) {
+        guardarVolumen(Number(e.target.value));
         setVolume(Number(e.target.value));
         setMuted(false);
     }

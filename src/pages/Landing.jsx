@@ -1,4 +1,5 @@
 import Logo from "../components/Logo";
+import { abrirPreferenciasCookies } from "../cookieConsent";
 
 const functions = [
   { titulo: 'Busca', texto: 'Canciones, artistas y álbumes en una sola barra.' },
@@ -38,7 +39,11 @@ export default function Landing( {onLogin, onRegister, onTerms} ) {
 
       <footer className="mx-auto flex h-14 w-full max-w-[880px] items-center justify-between px-6 text-xs text-neutral-400">
         <span className="text-xs text-neutral-400">© Sonora · Proyecto educativo CIT2308</span>
-        <button onClick={ onTerms } className="cursor-pointer text-xs text-neutral-400 hover:text-neutral-900">Términos · Privacidad</button>
+                  <span>
+              <button onClick={ onTerms } className="cursor-pointer text-xs text-neutral-400 hover:text-neutral-900">Términos · Privacidad</button>
+              <button onClick={ abrirPreferenciasCookies } className="cursor-pointer text-xs text-neutral-400 hover:text-neutral-900 ml-4">Cookies</button>
+        </span>
+
       </footer>
     </div>
   )
