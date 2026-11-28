@@ -36,7 +36,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
     const audioRef=useRef(null);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(() => leerVolumen(70)); // Lee el volumen guardado con la coockie o usa 70 como valor predeterminado
+    const [volume, setVolume] = useState(() => leerVolumen(70)); // Lee el volumen guardado con la cookie o usa 70 como valor predeterminado
     const [muted, setMuted] = useState(false);
     const silent = muted || volume === 0;
 
@@ -58,7 +58,6 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
             audioRef.current.volume = volume / 100;
         }
     }, [volume, muted]);
-
 
     function changeVolume(e) {
         guardarVolumen(Number(e.target.value));

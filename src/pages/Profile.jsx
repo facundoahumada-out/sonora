@@ -1,5 +1,6 @@
-import { LogOut } from "lucide-react"
+import { LogOut, SlidersHorizontal } from "lucide-react"
 import Navbar from "../components/Navbar"
+import { abrirPreferenciasCookies } from "../cookieConsent"
 
 export default function Profile({ user, isAdmin, onLoad, onLogout }) {
     return (
@@ -15,6 +16,7 @@ export default function Profile({ user, isAdmin, onLoad, onLogout }) {
                 </div>
 
                 <div className="mt-10 flex flex-col gap-1 border-t border-neutral-100 pt-6">
+                    <button onClick={abrirPreferenciasCookies} className="cursor-pointer flex h-9 items-center gap-2 self-start rounded-md px-2 font-medium text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900"><SlidersHorizontal size={14}></SlidersHorizontal>Preferencias</button>
                     <button onClick={onLogout} className="cursor-pointer flex h-9 items-center gap-2 self-start rounded-md px-2 font-medium text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900"><LogOut size={14}></LogOut>Cerrar sesión</button>
                 </div>
             </main>

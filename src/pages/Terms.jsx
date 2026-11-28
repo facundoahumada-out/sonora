@@ -13,6 +13,7 @@ const privacy = [
   { titulo: 'Qué datos guardamos', texto: 'Tu nombre de usuario, tu correo, tu contraseña y los géneros musicales que eliges al registrarte.' },
   { titulo: 'Tu contraseña', texto: 'Se guarda cifrada. Nadie, ni siquiera el equipo del proyecto, puede leerla.' },
   { titulo: 'Tu sesión', texto: 'Al iniciar sesión, tu navegador guarda un código temporal para mantenerte conectado. Se borra al cerrar sesión y expira a las 2 horas.' },
+  { titulo: 'Cookies', texto: 'Solo si las aceptas, guardamos una cookie para recordar el volumen del reproductor durante 180 días. Puedes cambiar tu elección cuando quieras desde "Preferencias", en tu perfil o al pie de la página de inicio.' },
   { titulo: 'Para qué los usamos', texto: 'Solo para que puedas entrar a tu cuenta y para mostrarte música según tus gustos. No compartimos tus datos con terceros ni los usamos con fines comerciales.' },
 ]
 

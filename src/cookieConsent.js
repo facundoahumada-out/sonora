@@ -29,7 +29,7 @@ CookieConsent.run({
             es: {
                 consentModal: {
                     title: 'Usamos cookies',
-                    description: 'Sonora guarda tu sesión para mantenerte conectado y, solo si aceptas, una cookie para recordar el volumen del reproductor. <a href="#" data-cc="show-preferencesModal" class="cc__link">Configurar</a>',
+                    description: 'Sonora guarda tu sesión en el navegador para mantenerte conectado y, solo si aceptas, usa una cookie para recordar el volumen del reproductor. <a href="#" data-cc="show-preferencesModal" class="cc__link">Configurar</a>',
                     acceptAllBtn: 'Aceptar todo',
                     acceptNecessaryBtn: 'Rechazar todo',
                 },
@@ -42,7 +42,7 @@ CookieConsent.run({
                     sections: [
                         {
                             title: 'Necesarias',
-                            description: 'Tu sesión y tu elección de cookies. Sin esto el sitio no funciona.',
+                            description: 'Tu sesión, guardada en el navegador, y la cookie que recuerda tu elección. Sin esto el sitio no funciona.',
                             linkedCategory: 'necessary',
                         },
                         {
