@@ -1,13 +1,101 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, ListMusic, Volume2, Heart, ListPlus, Plus } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, ListMusic, Volume2, VolumeX, Heart, ListPlus } from "lucide-react";
 import SongCover from "./SongCover";
+import SongRow from "./SongRow";
+import { songCountText } from "../utils";
 
-export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, playlists, reloadPlaylists}) {
+export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists}) {
     const [queue, setQueue] = useState(false)
-    const liked=currentSong? likes.includes(String(currentSong.id)):false
+    let liked = false
+    let title = 'Nada sonando'
+    let artist = 'Elige una canción'
+    let audioUrl = undefined
+    if (currentSong) {
+        liked = likes.includes(String(currentSong.id))
+        title = currentSong.title
+        artist = currentSong.artist_name
+        audioUrl = currentSong.audio_url
+    }
+
+    let queueText = queueSongs.length + ' canciones'
+    if (queueSongs.length === 1) {
+        queueText = '1 canción'
+    }
+
+    function previous() {
+        if (time > 3 || !hasPrevious) {
+            audioRef.current.currentTime = 0
+            setTime(0)
+        } else {
+            onPrevious()
+        }
+    }
     const [showPlaylists, setShowPlaylists] = useState(false)
     const [controls, setControls] = useState(false)
     const audioRef=useRef(null);
+    const [time, setTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [volume, setVolume] = useState(70);
+    const [muted, setMuted] = useState(false);
+    const silent = muted || volume === 0;
+
+    let muteLabel = 'Silenciar';
+    if (silent) {
+        muteLabel = 'Activar sonido';
+    }
+
+    let shownVolume = volume;
+    if (muted) {
+        shownVolume = 0;
+    }
+
+    useEffect(() => {
+        if (!audioRef.current) return;
+        if (muted) {
+            audioRef.current.volume = 0;
+        } else {
+            audioRef.current.volume = volume / 100;
+        }
+    }, [volume, muted]);
+
+    function changeVolume(e) {
+        setVolume(Number(e.target.value));
+        setMuted(false);
+    }
+
+    function toggleMute() {
+        if (volume === 0) {
+            setVolume(70);
+            setMuted(false);
+        } else {
+            setMuted(!muted);
+        }
+    }
+    let progress = 0;
+    if (duration) {
+        progress = (time / duration) * 100;
+    }
+
+    function formatTime(seconds) {
+        const total = Math.floor(seconds || 0);
+        return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    function seek(e) {
+        const value = Number(e.target.value);
+        audioRef.current.currentTime = value;
+        setTime(value);
+    }
+
+    useEffect(() => {
+        setTime(0);
+        if (currentSong) {
+            setDuration(currentSong.duration || 0);
+        } else {
+            setDuration(0);
+        }
+    }, [currentSong]);
+
     useEffect(() => {
         if(!audioRef.current) return;
         if (playing&&currentSong){
@@ -37,26 +125,12 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ playlist_id: playlistId, song_id: currentSong.id })
         });
+        reloadPlaylists();
         setShowPlaylists(false);
-    };
-
-    const createPlaylist = async () => {
-        const name = prompt("Nombre de la nueva playlist:");
-        if (!name || !user) return;
-
-        const res = await fetch('http://localhost:3000/user/playlists', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, user_mail: user })
-        });
-
-        if (res.ok) {
-            reloadPlaylists();
-        }
     };
     return (
         <div>
-            <audio ref={audioRef} src={currentSong?.audio_url}/>
+            <audio ref={audioRef} src={audioUrl} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)} onEnded={onNext}/>
             {queue && (
                 <div>
                     <div onClick={() => setQueue(false)} className="fixed inset-0 z-20 bg-black/20 md:hidden"></div>
@@ -64,28 +138,37 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                         <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-neutral-200 md:hidden"></div>
                         <div className="flex items-center justify-between px-2 py-1.5">
                             <span className="font-medium">A continuación</span>
-                            <span className="text-xs text-neutral-400">0 canciones</span>
+                            <span className="text-xs text-neutral-400">{queueText}</span>
                         </div>
-                        <p className="py-8 text-center text-neutral-400">La cola está vacía.</p>
+                        {queueSongs.length === 0 && (
+                            <p className="py-8 text-center text-neutral-400">La cola está vacía.</p>
+                        )}
+                        {queueSongs.length > 0 && (
+                            <div className="max-h-72 overflow-y-auto">
+                                {queueSongs.map((tmp) => (
+                                    <SongRow key={tmp.id} song={tmp} active={false} onPlay={() => onPlaySong(tmp, queueSongs)}></SongRow>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
 
-            {ShowPlaylists && (
+            {showPlaylists && (
                 <div>
                     <div onClick={() => setShowPlaylists(false)} className="fixed inset-0 z-20 bg-black/20 md:hidden"></div>
                     <div className="fixed inset-x-2 bottom-[72px] z-30 rounded-2xl border border-neutral-100 bg-white p-2 text-sm shadow-xl md:inset-x-auto md:left-4 md:w-72 md:rounded-xl">
                         <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-neutral-200 md:hidden"></div>
                         <div className="px-2 py-1.5 font-medium">Agregar a playlist</div>
-                        <button onClick={createPlaylist} className="cursor-pointer flex w-full items-center gap-2 rounded-md px-2 py-2 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900"><Plus size={14}></Plus>Nueva playlist</button>
-                        {playlists.length === 0 ? (
-                            <p className="py-6 text-center text-neutral-400">Aún no tienes playlists.</p>
-                        ) : (
+                        {playlists.length === 0 && (
+                            <p className="px-2 py-6 text-center text-neutral-400">Aún no tienes playlists. Crea una en tu Biblioteca.</p>
+                        )}
+                        {playlists.length > 0 && (
                             <div className="mt-1 flex flex-col gap-1 max-h-48 overflow-y-auto">
                                 {playlists.map(pl => (
-                                    <button key={pl._id} onClick={() => addToPlaylist(pl._id)} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-neutral-50">
+                                    <button key={pl._id} onClick={() => addToPlaylist(pl._id)} className="cursor-pointer flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-neutral-50">
                                         <span className="font-medium">{pl.name}</span>
-                                        <span className="text-xs text-neutral-400">{pl.songs?.length || 0} p.</span>
+                                        <span className="text-xs text-neutral-400">{songCountText(pl)}</span>
                                     </button>
                                 ))}
                             </div>
@@ -99,19 +182,16 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                     <div onClick={() => setControls(false)} className="fixed inset-0 z-20 bg-black/20"></div>
                     <div className="fixed inset-x-2 bottom-[72px] z-30 rounded-2xl border border-neutral-100 bg-white px-4 pb-4 pt-2 text-sm shadow-xl">
                         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-neutral-200"></div>
-                        <p className="text-center font-medium">{currentSong? currentSong.title: "Nada sonando"}</p>
+                        <p className="text-center font-medium">{title}</p>
                         
-                        <p className="text-center text-xs text-neutral-400">{currentSong ? currentSong.artist_name : "Elige una canción"}</p>
+                        <p className="text-center text-xs text-neutral-400">{artist}</p>
                         <div className="mt-4 flex items-center gap-2 text-[10px] text-neutral-400">
-                            <span>0:00</span>
-                            <div className="h-1 flex-1 rounded-full bg-neutral-100">
-                            <div className="h-1 w-0 rounded-full bg-neutral-900"></div>
-                            </div>
-                            <span>0:00</span>
+                            <span>{formatTime(time)}</span>
+                            <input type="range" aria-label="Progreso de la canción" min="0" max={duration || 0} step="any" value={time} onChange={seek} disabled={!currentSong} className="h-1 flex-1 cursor-pointer accent-neutral-900 disabled:cursor-default" />
+                            <span>{formatTime(duration)}</span>
                         </div>
-                        <div className="mt-4 flex items-center justify-between px-4">
-                            <button aria-label="Reproducción aleatoria" className="cursor-pointer text-neutral-400"><Shuffle size={14}></Shuffle></button>
-                            <button aria-label="Canción anterior" className="cursor-pointer"><SkipBack size={14} fill="currentColor"></SkipBack></button>
+                        <div className="mt-4 flex items-center justify-center gap-10">
+                            <button aria-label="Canción anterior" onClick={previous} disabled={!currentSong} className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"><SkipBack size={14} fill="currentColor"></SkipBack></button>
 
                             {playing && (
                                 <button aria-label="Pausar" onClick={() => setPlaying(false)} className="cursor-pointer flex h-12 w-12 items-center justify-center"><Pause size={16} fill="currentColor"></Pause></button>
@@ -120,8 +200,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                                 <button aria-label="Reproducir" onClick={() => setPlaying(true)} className="cursor-pointer flex h-12 w-12 items-center justify-center"><Play size={16} fill="currentColor"></Play></button>
                             )}
 
-                            <button aria-label="Canción siguiente" className="cursor-pointer"><SkipForward size={14} fill="currentColor"></SkipForward></button>
-                            <button aria-label="Repetir" className="cursor-pointer text-neutral-400"><Repeat size={14}></Repeat></button>
+                            <button aria-label="Canción siguiente" onClick={onNext} disabled={queueSongs.length === 0} className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"><SkipForward size={14} fill="currentColor"></SkipForward></button>
                         </div>
                     </div>
                 </div>
@@ -129,18 +208,19 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
 
             <div className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center gap-3 border-t border-neutral-100 bg-white px-4 text-sm text-neutral-900">
                 <div className="absolute inset-x-0 top-0 h-1 bg-neutral-100 md:hidden">
-                    <div className="h-1 w-0 bg-neutral-900"></div>
+                    <div className="h-1 bg-neutral-900" style={{ width: progress + '%' }}></div>
                 </div>
 
                 <div className="flex flex-1 items-center gap-3">
-                    {currentSong ? (
+                    {currentSong && (
                         <SongCover song={currentSong}></SongCover>
-                    ) : (
+                    )}
+                    {!currentSong && (
                         <div className="h-10 w-10 rounded-md bg-neutral-100"></div>
                     )}
                     <button onClick={() => {setControls(true); setQueue(false); setShowPlaylists(false)}} className="cursor-pointer text-left md:pointer-events-none">
-                        <p className="font-medium">{currentSong ? currentSong.title: "Nada sonando"}</p>
-                        <p className="text-xs text-neutral-400">{currentSong ? currentSong.artist_name : "Elige una canción"}</p>
+                        <p className="font-medium">{title}</p>
+                        <p className="text-xs text-neutral-400">{artist}</p>
                     </button>
 
                     {liked && (
@@ -160,24 +240,20 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
 
                 <div className="hidden flex-[2] flex-col items-center gap-1 md:flex">
                     <div className="flex items-center gap-5">
-                        <button aria-label="Reproducción aleatoria" className="cursor-pointer text-neutral-400 hover:text-neutral-900"><Shuffle size={14}></Shuffle></button>
-                        <button aria-label="Canción anterior" className="cursor-pointer hover:text-neutral-600"><SkipBack size={14} fill="currentColor"></SkipBack></button>
+                        <button aria-label="Canción anterior" onClick={previous} disabled={!currentSong} className="cursor-pointer hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"><SkipBack size={14} fill="currentColor"></SkipBack></button>
                         {playing && (
                             <button aria-label="Pausar" onClick={() => setPlaying(false)} className="cursor-pointer flex items-center justify-center"><Pause size={16} fill="currentColor"></Pause></button>
                         )}
                         {!playing && (
                             <button aria-label="Reproducir" onClick={() => setPlaying(true)} className="cursor-pointer flex items-center justify-center"><Play size={16} fill="currentColor"></Play></button>
                         )}
-                        <button aria-label="Canción siguiente" className="cursor-pointer hover:text-neutral-600"><SkipForward size={14} fill="currentColor"></SkipForward></button>
-                        <button aria-label="Repetir" className="cursor-pointer text-neutral-400 hover:text-neutral-900"><Repeat size={14}></Repeat></button>
+                        <button aria-label="Canción siguiente" onClick={onNext} disabled={queueSongs.length === 0} className="cursor-pointer hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"><SkipForward size={14} fill="currentColor"></SkipForward></button>
                     </div>
 
                     <div className="flex w-full max-w-[420px] items-center gap-2 text-[10px] text-neutral-400">
-                        <span>0:00</span>
-                        <div className="h-1 flex-1 rounded-full bg-neutral-100">
-                            <div className="h-1 w-0 rounded-full bg-neutral-900"></div>
-                        </div>
-                        <span>0:00</span>
+                        <span>{formatTime(time)}</span>
+                        <input type="range" aria-label="Progreso de la canción" min="0" max={duration || 0} step="any" value={time} onChange={seek} disabled={!currentSong} className="h-1 flex-1 cursor-pointer accent-neutral-900 disabled:cursor-default" />
+                        <span>{formatTime(duration)}</span>
                     </div>
                 </div>
 
@@ -189,8 +265,11 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                         <button aria-label="Ver cola de reproducción" onClick={() => { setQueue(true); setShowPlaylists(false); setControls(false) }} className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-md hover:text-neutral-900"><ListMusic size={14}></ListMusic></button>
                     )}
                     <div className="hidden items-center gap-2 md:flex">
-                        <Volume2 size={14}></Volume2>
-                        <input aria-label="Volumen" type="range" min="0" max="100" defaultValue="70" className="w-24 accent-neutral-900" />
+                        <button aria-label={muteLabel} onClick={toggleMute} className="cursor-pointer hover:text-neutral-900">
+                            {silent && <VolumeX size={14}></VolumeX>}
+                            {!silent && <Volume2 size={14}></Volume2>}
+                        </button>
+                        <input aria-label="Volumen" type="range" min="0" max="100" value={shownVolume} onChange={changeVolume} className="w-24 cursor-pointer accent-neutral-900" />
                     </div>
                     {playing && (
                         <button aria-label="Pausar" onClick={() => setPlaying(false)} className="cursor-pointer flex h-9 w-9 items-center justify-center text-neutral-900 md:hidden"><Pause size={16} fill="currentColor"></Pause></button>

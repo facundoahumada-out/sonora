@@ -7,6 +7,7 @@ import Collection from "./pages/Collection"
 import Reproductor from "./components/Reproductor";
 import Profile from "./pages/Profile";
 import Terms from "./pages/Terms";
+import { toList } from "./utils";
 
 export default function App() {
   const [page, setPage] = useState('landing')
@@ -18,6 +19,38 @@ export default function App() {
   const [termsFrom, setTermsFrom] = useState('landing')
   const [likes, setLikes] = useState([])
   const [playlists, setPlaylists] = useState([])
+  const [history, setHistory] = useState([])
+  const [playList, setPlayList] = useState([])
+  const [position, setPosition] = useState(0)
+  const queue = playList.slice(position + 1)
+
+  function startSong(song) {
+    setCurrentSong(song)
+    setPlaying(true)
+    setHistory(prev => [{ song: song, playedAt: new Date() }, ...prev].slice(0, 50))
+  }
+
+  function playSong(song, list) {
+    startSong(song)
+    setPlayList(list)
+    setPosition(list.findIndex(tmp => tmp.id === song.id))
+  }
+
+  function playNext() {
+    if (position + 1 < playList.length) {
+      startSong(playList[position + 1])
+      setPosition(position + 1)
+    } else {
+      setPlaying(false)
+    }
+  }
+
+  function playPrevious() {
+    if (position > 0) {
+      startSong(playList[position - 1])
+      setPosition(position - 1)
+    }
+  }
 
   useEffect(() => {
     if (!user) {
@@ -26,7 +59,7 @@ export default function App() {
     }
     fetch(`http://localhost:3000/user/likes/${user}`)
       .then(res => res.json())
-      .then(data => setLikes(Array.isArray(data) ? data.map(item => String(item.song_id)) : []))
+      .then(data => setLikes(toList(data).map(item => String(item.song_id))))
       .catch(() => setLikes([]))
   }, [user])
 
@@ -34,12 +67,26 @@ export default function App() {
     if (!user) return
     const id = String(songId)
     const isLiked = likes.includes(id)
-    setLikes(prev => isLiked ? prev.filter(tmp => tmp !== id) : [...prev, id])
+    let method = 'POST'
+    if (isLiked) {
+      method = 'DELETE'
+      setLikes(prev => prev.filter(tmp => tmp !== id))
+    } else {
+      setLikes(prev => [...prev, id])
+    }
     await fetch('http://localhost:3000/user/likes', {
-      method: isLiked ? 'DELETE' : 'POST',
+      method: method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_mail: user, song_id: songId })
     })
+  }
+
+  function goToStart() {
+    if (user) {
+      setPage('home')
+    } else {
+      setPage('landing')
+    }
   }
 
   function openTerms() {
@@ -60,13 +107,16 @@ export default function App() {
     setIsAdmin(false)
     setCurrentSong(null)
     setPlaying(false)
+    setHistory([])
+    setPlayList([])
+    setPosition(0)
     setPage('landing')
   }
 
 function loadPlaylists() {
   fetch(`http://localhost:3000/user/playlists/${user}`)
     .then(res => res.json())
-    .then(data => setPlaylists(Array.isArray(data) ? data : []))
+    .then(data => setPlaylists(toList(data)))
 }
 
 useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
@@ -85,7 +135,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   if (page === 'terms') {
     return (
-      <Terms onReturn={() => setPage(termsFrom)} onLogo={() => setPage(user ? 'home' : 'landing')}></Terms>
+      <Terms onReturn={() => setPage(termsFrom)} onLogo={goToStart}></Terms>
     )
   }
 
@@ -99,9 +149,9 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   let content
   if (page === 'home') {
-    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} setCurrentSong={setCurrentSong} setPlaying={setPlaying} likes={likes} onToggleLike={toggleLike}></Home>
+    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike}></Home>
   } else if (page === 'collection') {
-    content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onSelectSong={setCurrentSong} setPlaying={setPlaying} likes={likes} onToggleLike={toggleLike}></Collection>
+    content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes}></Collection>
   } else if (page === 'profile') {
     content = <Profile user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} onLogout={logout}></Profile>
   }
@@ -110,7 +160,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     return (
       <div>
         {content}
-        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists}></Reproductor>
+        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists}></Reproductor>
       </div>
     )
   }
