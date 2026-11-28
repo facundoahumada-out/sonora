@@ -11,9 +11,34 @@ app.use(cors());
 app.use(express.json()); 
 
 app.post('/register', async(req, res)=>{
-  const { mail, password, name} = req.body;
+  const {password} = req.body;
 
   try {
+    let mail;
+if (typeof req.body.mail === 'string') {
+  mail = req.body.mail.trim().toLowerCase();
+} else {
+  mail = '';
+}
+let name;
+if (typeof req.body.name === 'string') {
+  name = req.body.name.trim();
+} else {
+  name = '';
+}
+if (name === '') {
+  return res.status(400).json({ error: 'El nombre de usuario no puede estar vacío' });
+}
+if (mail === '') {
+  return res.status(400).json({ error: 'El correo es obligatorio' });
+}
+if (typeof password !== 'string' || password === '') {
+  return res.status(400).json({ error: 'La contraseña es obligatoria' });
+}
+    const checkMail=await db.collection('users').findOne({mail: mail});
+    if (checkMail){
+      return res.status(409).json({ error: 'El correo ya está registrado' });
+    }
     const passwordHash = await bcrypt.hash(password, saltRounds);
     
     await db.collection('users').insertOne({ mail: mail, password: passwordHash, rol: 'Oyente', name:name, genres: []});
@@ -30,9 +55,18 @@ app.post('/register', async(req, res)=>{
 
 app.post('/login', async(req,res)=>{
 
-  const{ mail, password } = req.body;
+  const{ password } = req.body;
 
   try{
+    let mail;
+if (typeof req.body.mail === 'string') {
+  mail = req.body.mail.trim().toLowerCase();
+} else {
+  mail = '';
+}
+if (typeof password !== 'string' || password === '') {
+  return res.status(400).json({ error: 'La contraseña es obligatoria' });
+}
     const searchUser = await db.collection('users').findOne({ mail });
 
     if (!searchUser){
