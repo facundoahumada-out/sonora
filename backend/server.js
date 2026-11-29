@@ -2,8 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcrypt';
 import JWTService from './jwt.js';
-import { db, connectDB } from './db.js';
 import { loadSongs } from './seeding.js'
+import { connectDB } from './db.js';
+import User from './models/User.js';
+import Song from './models/Song.js';
+import Playlist from './models/Playlist.js';
+import Like from './models/Like.js';
 const app = express();
 const saltRounds = 10;
 
@@ -35,13 +39,13 @@ if (mail === '') {
 if (typeof password !== 'string' || password === '') {
   return res.status(400).json({ error: 'La contraseña es obligatoria' });
 }
-    const checkMail=await db.collection('users').findOne({mail: mail});
+    const checkMail=await User.findOne({mail});
     if (checkMail){
       return res.status(409).json({ error: 'El correo ya está registrado' });
     }
     const passwordHash = await bcrypt.hash(password, saltRounds);
     
-    await db.collection('users').insertOne({ mail: mail, password: passwordHash, rol: 'Oyente', name:name, genres: []});
+    await User.create({ mail: mail, password: passwordHash, rol: 'Oyente', name:name, genres: []});
     const newUser={mail:mail, rol:'Oyente', name:name};
     const jwtService = new JWTService();
     const generatedToken = jwtService.generateJWT(newUser);
@@ -67,7 +71,7 @@ if (typeof req.body.mail === 'string') {
 if (typeof password !== 'string' || password === '') {
   return res.status(400).json({ error: 'La contraseña es obligatoria' });
 }
-    const searchUser = await db.collection('users').findOne({ mail });
+    const searchUser = await User.findOne({mail}).select('+password');
 
     if (!searchUser){
       return res.status(401).json({ error: 'No existe el usuario' });
@@ -116,7 +120,7 @@ app.patch('/user/preferences', checkToken, async (req,res)=> {
   const {genres}=req.body;
   const user=res.locals.user;
   try{
-    await db.collection('users').updateOne({mail: user.mail}, {$set: {genres: genres}});
+    await User.updateOne({mail: user.mail}, {$set: {genres: genres}});
     res.json({mensaje: 'Géneros guardados'});
   }catch(error){
     console.error(error);
@@ -126,7 +130,7 @@ app.patch('/user/preferences', checkToken, async (req,res)=> {
 
 app.get('/songs', async(req,res)=>{
   try{
-    const songs=await db.collection('songs').find({isActive:true}).toArray();
+    const songs=await Song.find({isActive: true});
     res.json(songs);
   }catch(error){
     res.status(500).json({error: "No se pudieron obtener las canciones"});
@@ -134,7 +138,7 @@ app.get('/songs', async(req,res)=>{
 });
 app.post('/user/likes', async (req, res) => {
   try{
-    await db.collection('likes').updateOne(req.body, { $set: req.body }, { upsert: true });
+    await Like.updateOne(req.body, { $set: req.body }, { upsert: true });
     res.json('ok');
   }catch(error){
     res.status(500).json({error: "Error al asignar like"})
@@ -143,7 +147,7 @@ app.post('/user/likes', async (req, res) => {
 
 app.delete('/user/likes', async (req, res) => {
   try{
-    await db.collection('likes').deleteOne(req.body);
+    await Like.deleteOne(req.body);
     res.json('ok');
   }catch(error){
     res.status(500).json({error: "No se pudo eliminar like"})
@@ -152,7 +156,7 @@ app.delete('/user/likes', async (req, res) => {
 
 app.get('/user/likes/:mail', async (req, res) => {
   try{
-    const likes = await db.collection('likes').find({ user_mail: req.params.mail }).toArray();
+    const likes = await Like.find({ user_mail: req.params.mail });
     res.json(likes);
   }catch(error){
     res.status(500).json({error: "No se pudo importar los likes"})
@@ -161,17 +165,20 @@ app.get('/user/likes/:mail', async (req, res) => {
 
 app.post('/user/playlists', async (req, res) => {
   try{
-    const playlistId = Date.now().toString();
-    await db.collection('playlists').insertOne({ _id: playlistId, name: req.body.name, user_mail: req.body.user_mail, songs: [] });
-    res.json({ id: playlistId });
+    const { name, user_mail } = req.body;
+    const playlist=await Playlist.create({name, user_mail});
+    res.status(201).json({ id: playlist._id });
   }catch(error){
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: error.message });
+    }
     res.status(500).json({error: "No se pudo crear la playlist"})
   }
 });
 
 app.get('/user/playlists/:mail', async (req, res) => {
   try{
-    const playlists = await db.collection('playlists').find({ user_mail: req.params.mail }).toArray();
+    const playlists = await Playlist.find({ user_mail: req.params.mail });
     res.json(playlists);
   }catch(error){
     res.status(500).json({error: "No se pudo importar la playlist"})
@@ -180,7 +187,7 @@ app.get('/user/playlists/:mail', async (req, res) => {
 
 app.post('/user/playlists/add-song', async (req, res) => {
   try{
-    await db.collection('playlists').updateOne({ _id: req.body.playlist_id }, { $addToSet: { songs: req.body.song_id } });
+    await Playlist.updateOne({ _id: req.body.playlist_id }, { $addToSet: { songs: req.body.song_id } });
     res.json('ok');
   }catch(error){
     res.status(500).json({error: "No se pudo añadir a playlist"})
@@ -189,7 +196,7 @@ app.post('/user/playlists/add-song', async (req, res) => {
 
 app.post('/user/playlists/remove-song', async (req, res) => {
   try{
-    await db.collection('playlists').updateOne({ _id: req.body.playlist_id }, { $pull: { songs: req.body.song_id } });
+    await Playlist.updateOne({ _id: req.body.playlist_id }, { $pull: { songs: req.body.song_id } });
     res.json('ok');
   }catch(error){
     res.status(500).json({error: "No se pudo eliminar de playlist"})
@@ -199,8 +206,6 @@ app.post('/user/playlists/remove-song', async (req, res) => {
 const PORT = process.env.PORT;
 
 await connectDB();
-await db.collection('users').createIndex({ mail: 1 }, { unique: true });
-await db.collection('songs').createIndex({ id: 1 }, { unique: true });
 await loadSongs();
 app.listen(PORT, () => {
   console.log("Vicente observando en el puerto " + PORT);

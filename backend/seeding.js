@@ -1,11 +1,11 @@
 import dotenv from 'dotenv';
-import { db } from './db.js';
+import Song from './models/Song.js';
 dotenv.config();
 const JAMENDO_CLIENT_ID=process.env.JAMENDO_CLIENT_ID;
 const seeds=[{offset: 200, limit: 100},{offset: 300, limit: 100},{offset: 400, limit: 100},{offset: 500, limit: 100},{offset: 600, limit:100}];
 export async function loadSongs(){
     try {
-        const count=await db.collection('songs').countDocuments();
+        const count=await Song.countDocuments();
         if (count>0){
             console.log(`La base de datos ya contiene ${count} canciones. Se omite el seeding.`);
             return;
@@ -30,7 +30,7 @@ export async function loadSongs(){
         if (track.stats && track.stats.rate_listened_total) {
             plays = track.stats.rate_listened_total;
         }
-        await db.collection('songs').updateOne(
+        await Song.updateOne(
             { id: track.id },
             { $set: {id: track.id, title: track.name, artist_name: track.artist_name, album_name: track.album_name, duration: track.duration, cover_image: track.image, audio_url: track.audio, genres: genres, isActive: true, plays: plays, release_date: track.releasedate||null} },
             { upsert: true }

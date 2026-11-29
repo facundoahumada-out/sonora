@@ -1,10 +1,8 @@
-import {MongoClient} from 'mongodb';
+import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 dotenv.config();
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-const client = new MongoClient(MONGODB_URI, { maxPoolSize: 10 });
-export const db = client.db('sonora');
-
-export const connectDB = () => client.connect();
+export const connectDB = () => 
+    mongoose.connect(MONGODB_URI, { dbName: 'sonora', maxPoolSize: 10});
