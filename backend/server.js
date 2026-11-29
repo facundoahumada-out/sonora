@@ -51,6 +51,9 @@ if (typeof password !== 'string' || password === '') {
     const generatedToken = jwtService.generateJWT(newUser);
     res.status(201).json({ mensaje: 'Usuario registrado con éxito', token: generatedToken, name});
   } catch (error) {
+    if (error.name==='ValidationError'){
+      return res.status(400).json({error: Object.values(error.errors)});
+    }
     console.error('Error en /register:', error);
     res.status(500).json({ error: 'Error al registrar el usuario' });
   }});
