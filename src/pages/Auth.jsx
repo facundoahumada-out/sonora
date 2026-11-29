@@ -21,13 +21,13 @@ export default function Auth({ startingMode, onReturn, onEnter, onTerms}) {
             try{
                 const response=await fetch('http://localhost:3000/register', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ mail, password, rol: 'Oyente', name })
                 });
                 const data=await response.json();
                 if (response.ok) {
                     localStorage.setItem('token', data.token);
-                    onEnter(name, true);
+                    onEnter(data.name, true);
                 } else {
                     setError(data.error || 'Error durante el registro');
                 }

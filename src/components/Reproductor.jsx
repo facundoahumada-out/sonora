@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Play, Pause, SkipBack, SkipForward, ListMusic, Volume2, VolumeX, Heart, ListPlus } from "lucide-react";
 import SongCover from "./SongCover";
 import SongRow from "./SongRow";
-import { songCountText } from "../utils";
+import { songCountText, authHeaders } from "../utils";
 import { leerVolumen, guardarVolumen } from "../cookieConsent";
 
 export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists}) {
@@ -124,7 +124,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
         if (!currentSong) return;
         await fetch('http://localhost:3000/user/playlists/add-song', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders(),
             body: JSON.stringify({ playlist_id: playlistId, song_id: currentSong.id })
         });
         reloadPlaylists();

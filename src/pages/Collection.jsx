@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
+import { authHeaders } from "../utils";
 import { toList, songCountText } from "../utils";
 
 const sections = [
@@ -40,8 +41,8 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
         const res = await fetch('http://localhost:3000/user/playlists', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, user_mail: user })
+            headers: authHeaders(),
+            body: JSON.stringify({ name })
         });
 
         if (res.ok) {
@@ -53,7 +54,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         e.stopPropagation();
         await fetch('http://localhost:3000/user/playlists/remove-song', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders(),
             body: JSON.stringify({ playlist_id: openPlaylist._id, song_id: song.id })
         });
         reloadPlaylists();

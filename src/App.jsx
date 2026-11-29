@@ -7,7 +7,7 @@ import Collection from "./pages/Collection"
 import Reproductor from "./components/Reproductor";
 import Profile from "./pages/Profile";
 import Terms from "./pages/Terms";
-import { toList } from "./utils";
+import { toList, authHeaders } from "./utils";
 
 export default function App() {
   const [page, setPage] = useState('landing')
@@ -57,7 +57,7 @@ export default function App() {
       setLikes([])
       return
     }
-    fetch(`http://localhost:3000/user/likes/${user}`)
+    fetch(`http://localhost:3000/user/likes`, {headers:authHeaders()})
       .then(res => res.json())
       .then(data => setLikes(toList(data).map(item => String(item.song_id))))
       .catch(() => setLikes([]))
@@ -76,8 +76,8 @@ export default function App() {
     }
     await fetch('http://localhost:3000/user/likes', {
       method: method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_mail: user, song_id: songId })
+      headers: authHeaders(),
+      body: JSON.stringify({ song_id: String(songId) })
     })
   }
 
@@ -114,7 +114,7 @@ export default function App() {
   }
 
 function loadPlaylists() {
-  fetch(`http://localhost:3000/user/playlists/${user}`)
+  fetch(`http://localhost:3000/user/playlists`, { headers: authHeaders() })
     .then(res => res.json())
     .then(data => setPlaylists(toList(data)))
 }

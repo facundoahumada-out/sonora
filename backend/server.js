@@ -49,7 +49,7 @@ if (typeof password !== 'string' || password === '') {
     const newUser={mail:mail, rol:'Oyente', name:name};
     const jwtService = new JWTService();
     const generatedToken = jwtService.generateJWT(newUser);
-    res.status(201).json({ mensaje: 'Usuario registrado con éxito', token: generatedToken});
+    res.status(201).json({ mensaje: 'Usuario registrado con éxito', token: generatedToken, name});
   } catch (error) {
     console.error('Error en /register:', error);
     res.status(500).json({ error: 'Error al registrar el usuario' });
@@ -97,7 +97,7 @@ if (typeof password !== 'string' || password === '') {
  
 const checkToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(403).json({ error: 'Falta token' });
+  if (!authHeader) return res.status(401).json({ error: 'Falta token' });
   
   const token = authHeader.split(' ')[1]; 
   const jwtService = new JWTService();
@@ -136,37 +136,58 @@ app.get('/songs', async(req,res)=>{
     res.status(500).json({error: "No se pudieron obtener las canciones"});
   }
 });
-app.post('/user/likes', async (req, res) => {
+app.post('/user/likes', checkToken, async (req, res) => {
+  const mail=res.locals.user.mail;
+  const{song_id}=req.body;
+  if(typeof song_id!=='string' || song_id===''){
+    return res.status(400).json({error: "Falta la canción"})
+  }
   try{
-    await Like.updateOne(req.body, { $set: req.body }, { upsert: true });
-    res.json('ok');
+    const song=await Song.findOne({id: song_id, isActive: true});
+    if (!song){
+      return res.status(404).json({error: 'La canción no existe'})
+    }
+    await Like.updateOne({ user_mail: mail, song_id }, { user_mail: mail, song_id }, { upsert: true });
+    res.status(201).json({mensaje: "Like Guardado"});
   }catch(error){
     res.status(500).json({error: "Error al asignar like"})
   }
 });
 
-app.delete('/user/likes', async (req, res) => {
+app.delete('/user/likes', checkToken, async (req, res) => {
   try{
-    await Like.deleteOne(req.body);
-    res.json('ok');
+    await Like.deleteOne({user_mail:res.locals.user.mail, song_id:req.body.song_id});
+    res.status(204).end();
   }catch(error){
     res.status(500).json({error: "No se pudo eliminar like"})
   }
 });
 
-app.get('/user/likes/:mail', async (req, res) => {
+app.get('/user/likes',checkToken, async (req, res) => {
   try{
-    const likes = await Like.find({ user_mail: req.params.mail });
+    const likes = await Like.find({ user_mail: res.locals.user.mail });
     res.json(likes);
   }catch(error){
     res.status(500).json({error: "No se pudo importar los likes"})
   }
 });
 
-app.post('/user/playlists', async (req, res) => {
+async function findOwnPlaylist(req, res) {
+  const playlist = await Playlist.findById(req.body.playlist_id);
+  if (!playlist) {
+    res.status(404).json({ error: 'La playlist no existe' });
+    return null;
+  }
+  if (playlist.user_mail !== res.locals.user.mail) {
+    res.status(403).json({ error: 'No se puede modificar la playlist'});
+    return null
+  }
+  return playlist;
+}
+
+app.post('/user/playlists', checkToken, async (req, res) => {
   try{
-    const { name, user_mail } = req.body;
-    const playlist=await Playlist.create({name, user_mail});
+    const playlist=await Playlist.create({name: req.body.name, user_mail: res.locals.user.mail});
     res.status(201).json({ id: playlist._id });
   }catch(error){
     if (error.name === 'ValidationError') {
@@ -176,29 +197,43 @@ app.post('/user/playlists', async (req, res) => {
   }
 });
 
-app.get('/user/playlists/:mail', async (req, res) => {
+app.get('/user/playlists', checkToken, async (req, res) => {
   try{
-    const playlists = await Playlist.find({ user_mail: req.params.mail });
+    const playlists = await Playlist.find({ user_mail: res.locals.user.mail });
     res.json(playlists);
   }catch(error){
     res.status(500).json({error: "No se pudo importar la playlist"})
   }
 });
 
-app.post('/user/playlists/add-song', async (req, res) => {
+app.post('/user/playlists/add-song', checkToken, async (req, res) => {
   try{
-    await Playlist.updateOne({ _id: req.body.playlist_id }, { $addToSet: { songs: req.body.song_id } });
-    res.json('ok');
-  }catch(error){
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $addToSet: { songs: req.body.song_id } });
+    res.json({mensaje: 'Canción agregada'});
+    }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
     res.status(500).json({error: "No se pudo añadir a playlist"})
   }
 });
 
-app.post('/user/playlists/remove-song', async (req, res) => {
+app.post('/user/playlists/remove-song', checkToken, async (req, res) => {
   try{
-    await Playlist.updateOne({ _id: req.body.playlist_id }, { $pull: { songs: req.body.song_id } });
-    res.json('ok');
-  }catch(error){
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $pull: { songs: req.body.song_id } });
+    res.json({mensaje: 'Canción eliminada'});
+    }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
     res.status(500).json({error: "No se pudo eliminar de playlist"})
   }
 });

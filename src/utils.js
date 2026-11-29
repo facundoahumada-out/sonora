@@ -20,3 +20,11 @@ export function songCountText(playlist) {
     }
     return count + ' canciones'
 }
+
+export function authHeaders(){
+    return{
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer '+localStorage.getItem('token')
+    }
+}
+
