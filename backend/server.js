@@ -6,6 +6,7 @@ import { loadSongs } from './seeding.js'
 import { connectDB } from './db.js';
 import User from './models/User.js';
 import Song from './models/Song.js';
+import { GENRES } from './genres.js';
 import Playlist from './models/Playlist.js';
 import Like from './models/Like.js';
 const app = express();
@@ -125,6 +126,18 @@ app.get('/protected', checkToken, (req, res) => {
 app.patch('/user/preferences', checkToken, async (req,res)=> {
   const {genres}=req.body;
   const user=res.locals.user;
+   if (!Array.isArray(genres)) {
+    return res.status(400).json({ error: 'Los géneros deben enviarse como una lista' });
+  }
+  if (genres.length < 3) {
+    return res.status(400).json({ error: 'Elige al menos 3 géneros' });
+  }
+  if (!genres.every(g => GENRES.includes(g))) {
+    return res.status(400).json({ error: 'Hay géneros que no son válidos' });
+  }
+  if (new Set(genres).size !== genres.length) {
+    return res.status(400).json({ error: 'Hay géneros repetidos' });
+  }
   try{
     await User.updateOne({mail: user.mail}, {$set: {genres: genres}});
     res.json({mensaje: 'Géneros guardados'});

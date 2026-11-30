@@ -11,7 +11,7 @@ const genres = [
     { name: 'Hip-hop', icon: <MicVocal size={16} />, color: 'bg-blue-100 text-blue-700 ring-blue-300' },
     { name: 'Lo-fi', icon: <Coffee size={16} />, color: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     { name: 'Clásica', icon: <Music size={16} />, color: 'bg-stone-100 text-stone-700 ring-stone-300' },
-    { name: 'Reggaetón', icon: <Flame size={16} />, color: 'bg-red-50 text-red-700 ring-red-200' },
+    { name: 'Folk', icon: <Flame size={16} />, color: 'bg-red-50 text-red-700 ring-red-200' },
     { name: 'Ambient', icon: <Moon size={16} />, color: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
 ]
 
