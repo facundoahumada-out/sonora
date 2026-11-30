@@ -39,6 +39,9 @@ if (mail === '') {
 if (typeof password !== 'string' || password === '') {
   return res.status(400).json({ error: 'La contraseña es obligatoria' });
 }
+if (password.length<8){
+  return res.status(400).json({error: 'La contraseña debe tener al menos 8 caracteres'});
+}
     const checkMail=await User.findOne({mail});
     if (checkMail){
       return res.status(409).json({ error: 'El correo ya está registrado' });
