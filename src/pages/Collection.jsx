@@ -118,10 +118,10 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         setRenameError('');
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/' + openPlaylist._id, {
+            const res = await fetch('http://localhost:3000/user/playlists/rename-playlist', {
                 method: 'PATCH',
                 headers: authHeaders(),
-                body: JSON.stringify({ name })
+                body: JSON.stringify({ playlist_id: openPlaylist._id, name })
             });
             if (res.ok) {
                 setRenaming(false);
@@ -144,9 +144,10 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         setActionError('');
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/' + openPlaylist._id, {
+            const res = await fetch('http://localhost:3000/user/playlists/delete-playlist', {
                 method: 'DELETE',
-                headers: authHeaders()
+                headers: authHeaders(),
+                body: JSON.stringify({ playlist_id: openPlaylist._id })
             });
             if (res.ok) {
                 openOnePlaylist(null);

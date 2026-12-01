@@ -20,6 +20,25 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
+    const [trending, setTrending] = useState([]);
+    const [trendingLoading, setTrendingLoading] = useState(true);
+    const [trendingError, setTrendingError] = useState('');
+
+    // Tendencias calculadas por el backend con las reproducciones de los últimos 7 días
+    useEffect(() => {
+        fetch('http://localhost:3000/songs/trending')
+        .then(res => {
+            if (!res.ok) throw new Error('Respuesta ' + res.status);
+            return res.json();
+        })
+        .then(data => setTrending(data))
+        .catch((err) => {
+            console.error('Error al cargar tendencias', err);
+            setTrendingError('No se pudieron cargar las tendencias. Recarga la página para intentarlo de nuevo.');
+        })
+        .finally(() => setTrendingLoading(false));
+    }, []);
+
     useEffect(()=>{
         fetch('http://localhost:3000/songs')
         .then(res=> {
@@ -34,7 +53,6 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
         .finally(()=>setLoading(false));
     }, []);
     
-    const trending = [...songs].sort((a, b) => b.plays - a.plays).slice(0, 20);
     const newest = songs.filter((tmp) => tmp.release_date).sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 20);
 
     const search = query.trim().toLowerCase();
@@ -126,9 +144,9 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
 
     function playsText(plays) {
         if (plays === 1) {
-            return '1 reproducción';
+            return '1 reproducción esta semana';
         }
-        return plays.toLocaleString('es-CL') + ' reproducciones';
+        return plays.toLocaleString('es-CL') + ' reproducciones esta semana';
     }
 
     return (
@@ -174,9 +192,18 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                         {playlistButton(tmp)}
                         </SongRow>);
                 })}
+                {section === 'tendencias' && trendingLoading && (
+                    <p className="py-10 text-center text-neutral-400">Cargando tendencias…</p>
+                )}
+                {section === 'tendencias' && trendingError && (
+                    <p role="alert" className="py-10 text-center text-red-500">{trendingError}</p>
+                )}
+                {section === 'tendencias' && !trendingLoading && !trendingError && trending.length === 0 && (
+                    <p className="py-10 text-center text-neutral-400">Aún no hay reproducciones esta semana.</p>
+                )}
                 {section === 'tendencias' && trending.map((tmp) => (
                     <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, trending)}>
-                        <div>{playsText(tmp.plays)}</div>
+                        <div>{playsText(tmp.weekPlays)}</div>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
