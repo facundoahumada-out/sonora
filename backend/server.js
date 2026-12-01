@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcrypt';
 import JWTService from './jwt.js';
-import { loadSongs } from './seeding.js'
+import { loadSongs, loadUsers } from './seeding.js'
 import { connectDB } from './db.js';
 import User from './models/User.js';
 import Song from './models/Song.js';
@@ -386,6 +386,7 @@ const PORT = process.env.PORT;
 
 await connectDB();
 await loadSongs();
+await loadUsers()
 app.listen(PORT, () => {
   console.log("Vicente observando en el puerto " + PORT);
 });
