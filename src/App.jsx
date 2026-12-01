@@ -80,11 +80,27 @@ export default function App() {
     } else {
       setLikes(prev => [...prev, id])
     }
-    await fetch('http://localhost:3000/user/likes', {
-      method: method,
-      headers: authHeaders(),
-      body: JSON.stringify({ song_id: String(songId) })
-    })
+    let saved = false
+    try {
+      const res = await fetch('http://localhost:3000/user/likes', {
+        method: method,
+        headers: authHeaders(),
+        body: JSON.stringify({ song_id: String(songId) })
+      })
+      saved = res.ok
+    } catch (err) {
+      console.error('Error al guardar favorito', err)
+    }
+
+    // Si el servidor no lo guardó, se devuelve el corazón a como estaba
+    if (!saved) {
+      if (isLiked) {
+        setLikes(prev => [...prev, id])
+      } else {
+        setLikes(prev => prev.filter(tmp => tmp !== id))
+      }
+      alert('No se pudo guardar el cambio en favoritos. Inténtalo de nuevo.')
+    }
   }
 
   function goToStart() {
