@@ -293,6 +293,31 @@ app.post('/user/playlists/remove-song', checkToken, async (req, res) => {
   }
 });
 
+app.patch('/user/playlists/reorder', checkToken, async (req, res) => {
+  const { songs } = req.body;
+  if (!Array.isArray(songs)) {
+    return res.status(400).json({ error: 'El orden debe enviarse como una lista' });
+  }
+  try{
+    const playlist = await findOwnPlaylist(req, res);
+    if (!playlist){
+      return;
+    }
+    const sameSongs = songs.length === playlist.songs.length
+      && new Set(songs).size === songs.length && songs.every(id => playlist.songs.includes(id));
+    if (!sameSongs) {
+      return res.status(400).json({ error: 'La lista debe tener exactamente las mismas canciones de la playlist' });
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $set: { songs } });
+    res.json({ mensaje: 'Orden actualizado' });
+  }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
+    res.status(500).json({ error: 'No se pudo cambiar el orden' });
+  }
+});
+
 const PORT = process.env.PORT;
 
 await connectDB();
