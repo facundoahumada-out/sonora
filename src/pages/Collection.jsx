@@ -17,13 +17,22 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
     const [nameError, setNameError] = useState('')
     const [allSongs, setAllSongs] = useState([])
     const [openId, setOpenId] = useState(null)
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState('')
     const openPlaylist=playlists.find(pl => pl._id === openId)
     useEffect(() => {
         if (!user) return;
         fetch('http://localhost:3000/songs')
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error('Respuesta ' + res.status);
+                return res.json();
+            })
             .then(data => setAllSongs(toList(data)))
-            .catch(() => setAllSongs([]))   ;
+            .catch((err) => {
+                console.error('Error al cargar canciones', err);
+                setError('No se pudieron cargar las canciones. Recarga la página para intentarlo de nuevo.');
+            })
+            .finally(() => setLoading(false));
     }, [user]);
 
     const createPlaylist = async () => {
@@ -87,6 +96,13 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
                 <Tabs sections={sections} active={section} onChange={setSection} className="mb-5"></Tabs>
 
+                {loading && (
+                    <p className="py-4 text-center text-neutral-400">Cargando canciones…</p>
+                )}
+                {error && (
+                    <p className="py-4 text-center text-red-500">{error}</p>
+                )}
+
                 {section === 'playlists' && openPlaylist && (
                     <div>
                         <button onClick={() => setOpenId(null)} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
@@ -131,7 +147,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
                 {section === 'favoritos' && (
                     <div>
-                        {favoriteSongs.length === 0 && (
+                        {!loading && !error && favoriteSongs.length === 0 && (
                             <p className="py-10 text-center text-neutral-400">Aún no tienes canciones favoritas.</p>
                         )}
                         {favoriteSongs.length > 0 && (
