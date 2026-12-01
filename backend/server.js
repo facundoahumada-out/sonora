@@ -9,6 +9,7 @@ import Song from './models/Song.js';
 import { GENRES } from './genres.js';
 import Playlist from './models/Playlist.js';
 import Like from './models/Like.js';
+import Play from './models/Play.js'; 
 const app = express();
 const saltRounds = 10;
 
@@ -315,6 +316,46 @@ app.patch('/user/playlists/reorder', checkToken, async (req, res) => {
       return res.status(400).json({ error: 'Playlist inválida' });
     }
     res.status(500).json({ error: 'No se pudo cambiar el orden' });
+  }
+});
+
+app.post('/user/history', checkToken, async (req, res) => {
+  const { song_id, seconds } = req.body;
+  if (typeof song_id !== 'string' || song_id === '') {
+    return res.status(400).json({ error: 'Falta la canción' });
+  }
+  if (typeof seconds !== 'number' || seconds < 0) {
+    return res.status(400).json({ error: 'Los segundos escuchados no son válidos' });
+  }
+  try{
+    const song = await Song.findOne({ id: song_id, isActive: true });
+    if (!song) {
+      return res.status(404).json({ error: 'La canción no existe o no está disponible' });
+    }
+    const threshold = Math.min(30, song.duration/2);
+    if (seconds < threshold) {
+      return res.status(400).json({ error: `La reproducción no alcanzó el mínimo de ${threshold} segundos` });
+    }
+    if (seconds > song.duration+3) {
+  return res.status(400).json({ error: 'Los segundos escuchados superan la duración de la canción' });
+}
+    await Play.create({ user_mail: res.locals.user.mail, song_id, seconds });
+    res.status(201).json({ mensaje: 'Reproducción registrada' });
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo registrar la reproducción' });
+  }
+});
+
+app.get('/user/history', checkToken, async (req, res) => {
+  try{
+    const plays = await Play.find({ user_mail: res.locals.user.mail })
+      .sort({ createdAt: -1 })
+      .limit(50);
+    const songs = await Song.find({ id: { $in: plays.map(p => p.song_id) } });
+    const history = plays.map(p => ({ playedAt: p.createdAt, song: songs.find(s => s.id === p.song_id) || null,}));
+    res.json(history);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo obtener el historial' });
   }
 });
 
