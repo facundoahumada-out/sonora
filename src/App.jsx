@@ -58,9 +58,15 @@ export default function App() {
       return
     }
     fetch(`http://localhost:3000/user/likes`, {headers:authHeaders()})
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error('Respuesta ' + res.status);
+        return res.json();
+      })
       .then(data => setLikes(toList(data).map(item => String(item.song_id))))
-      .catch(() => setLikes([]))
+      .catch((err) => {
+        console.error('Error al cargar favoritos', err);
+        setLikes([]);
+      })
   }, [user])
 
   async function toggleLike(songId) {
@@ -115,8 +121,14 @@ export default function App() {
 
 function loadPlaylists() {
   fetch(`http://localhost:3000/user/playlists`, { headers: authHeaders() })
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error('Respuesta ' + res.status);
+      return res.json();
+    })
     .then(data => setPlaylists(toList(data)))
+    .catch((err) => {
+      console.error('Error al cargar playlists', err);
+    })
 }
 
 useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
