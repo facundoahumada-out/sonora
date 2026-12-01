@@ -4,9 +4,11 @@ import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
 import { songCountText, authHeaders } from "../utils";
+import { GENRE_TAGS, GENRES } from "../genres";
 
 const sections = [
     { id: 'busqueda', name: 'Búsqueda'},
+    { id: 'paraTi', name: 'Para ti'},
     { id: 'tendencias', name: 'Tendencias' },
     { id: 'novedades', name: 'Novedades'},
     { id: 'reciente', name: 'Recientes'},
@@ -20,9 +22,30 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
+    const [genreFilter, setGenreFilter] = useState('');
+    const [yearFilter, setYearFilter] = useState('');
     const [trending, setTrending] = useState([]);
     const [trendingLoading, setTrendingLoading] = useState(true);
     const [trendingError, setTrendingError] = useState('');
+    const [recommendations, setRecommendations] = useState([]);
+    const [recLoading, setRecLoading] = useState(true);
+    const [recError, setRecError] = useState('');
+
+    // Recomendaciones del backend según los géneros elegidos por el usuario
+    useEffect(() => {
+        if (!user) return;
+        fetch('http://localhost:3000/user/recommendations', { headers: authHeaders() })
+        .then(res => {
+            if (!res.ok) throw new Error('Respuesta ' + res.status);
+            return res.json();
+        })
+        .then(data => setRecommendations(data))
+        .catch((err) => {
+            console.error('Error al cargar recomendaciones', err);
+            setRecError('No se pudieron cargar las recomendaciones. Recarga la página para intentarlo de nuevo.');
+        })
+        .finally(() => setRecLoading(false));
+    }, [user]);
 
     // Tendencias calculadas por el backend con las reproducciones de los últimos 7 días
     useEffect(() => {
@@ -55,12 +78,44 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     
     const newest = songs.filter((tmp) => tmp.release_date).sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 20);
 
+    // Años disponibles, sacados de las fechas de las canciones (del más nuevo al más antiguo)
+    const years = [];
+    for (const tmp of songs) {
+        if (tmp.release_date) {
+            const year = tmp.release_date.slice(0, 4);
+            if (!years.includes(year)) {
+                years.push(year);
+            }
+        }
+    }
+    years.sort((a, b) => b.localeCompare(a));
+
     const search = query.trim().toLowerCase();
     const results = songs.filter((tmp) => {
         let genres = '';
         if (tmp.genres) {
             genres = tmp.genres.join(' ');
         }
+
+        // Filtro por género: la canción debe tener alguna etiqueta de ese género
+        if (genreFilter) {
+            const tags = GENRE_TAGS[genreFilter];
+            let songTags = [];
+            if (tmp.genres) {
+                songTags = tmp.genres;
+            }
+            if (!songTags.some(tag => tags.includes(tag))) {
+                return false;
+            }
+        }
+
+        // Filtro por año: la fecha debe empezar con ese año
+        if (yearFilter) {
+            if (!tmp.release_date || !tmp.release_date.startsWith(yearFilter)) {
+                return false;
+            }
+        }
+
         const text = (tmp.title + ' ' + tmp.artist_name + ' ' + tmp.album_name + ' ' + genres).toLowerCase();
         return text.includes(search);
     });
@@ -68,6 +123,21 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     function changeQuery(e) {
         setQuery(e.target.value);
         setSection('busqueda');
+    }
+
+    function changeGenre(e) {
+        setGenreFilter(e.target.value);
+        setSection('busqueda');
+    }
+
+    function changeYear(e) {
+        setYearFilter(e.target.value);
+        setSection('busqueda');
+    }
+
+    function clearFilters() {
+        setGenreFilter('');
+        setYearFilter('');
     }
 
     const recent = [];
@@ -161,6 +231,30 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                     <input aria-label="Buscar canciones, álbumes, artistas o géneros" value={query} onChange={changeQuery} placeholder="Canciones, álbumes, artistas o géneros" className="flex-1 bg-transparent outline-none placeholder:text-neutral-400"></input>
                 </label>
 
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="filter-genre" className="text-xs font-medium text-neutral-500">Género</label>
+                        <select id="filter-genre" value={genreFilter} onChange={changeGenre} className="h-9 cursor-pointer rounded-md border border-neutral-200 bg-white px-2 text-sm outline-none focus:border-neutral-900">
+                            <option value="">Todos</option>
+                            {GENRES.map(name => (
+                                <option key={name} value={name}>{name}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="filter-year" className="text-xs font-medium text-neutral-500">Año</label>
+                        <select id="filter-year" value={yearFilter} onChange={changeYear} className="h-9 cursor-pointer rounded-md border border-neutral-200 bg-white px-2 text-sm outline-none focus:border-neutral-900">
+                            <option value="">Todos</option>
+                            {years.map(year => (
+                                <option key={year} value={year}>{year}</option>
+                            ))}
+                        </select>
+                    </div>
+                    {(genreFilter || yearFilter) && (
+                        <button onClick={clearFilters} className="h-9 cursor-pointer rounded-md px-2 text-sm text-neutral-500 hover:text-neutral-900">Limpiar filtros</button>
+                    )}
+                </div>
+
                 <Tabs sections={sections} active={section} onChange={setSection} className="mt-7 mb-2"></Tabs>
 
                 {loading && (
@@ -174,7 +268,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                 )}
 
                 {section === 'busqueda' && songs.length > 0 && results.length === 0 && (
-                    <p className="py-10 text-center text-neutral-400">No hay canciones que coincidan con "{query.trim()}".</p>
+                    <p className="py-10 text-center text-neutral-400">No hay canciones que coincidan con tu búsqueda o filtros.</p>
                 )}
                 {section === 'busqueda' && results.map((tmp) => {
                     const isLiked = likes.includes(String(tmp.id));
@@ -192,6 +286,24 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                         {playlistButton(tmp)}
                         </SongRow>);
                 })}
+                {section === 'paraTi' && recLoading && (
+                    <p className="py-10 text-center text-neutral-400">Cargando recomendaciones…</p>
+                )}
+                {section === 'paraTi' && recError && (
+                    <p role="alert" className="py-10 text-center text-red-500">{recError}</p>
+                )}
+                {section === 'paraTi' && !recLoading && !recError && recommendations.length === 0 && (
+                    <p className="py-10 text-center text-neutral-400">Aún no tenemos recomendaciones para ti. Escucha más canciones o revisa tus géneros favoritos.</p>
+                )}
+                {section === 'paraTi' && recommendations.length > 0 && (
+                    <p className="mb-2 mt-2 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-500">{recommendations[0].reason}</p>
+                )}
+                {section === 'paraTi' && recommendations.map((tmp) => (
+                    <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, recommendations)}>
+                        {playlistButton(tmp)}
+                    </SongRow>
+                ))}
+
                 {section === 'tendencias' && trendingLoading && (
                     <p className="py-10 text-center text-neutral-400">Cargando tendencias…</p>
                 )}
