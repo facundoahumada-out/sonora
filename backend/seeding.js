@@ -1,5 +1,10 @@
 import dotenv from 'dotenv';
 import Song from './models/Song.js';
+import bcrypt from 'bcrypt';
+import User from './models/User.js';
+import Play from './models/Play.js';
+import { GENRES, GENRE_TAGS } from './genres.js';
+
 dotenv.config();
 const JAMENDO_CLIENT_ID=process.env.JAMENDO_CLIENT_ID;
 const seeds=[{offset: 200, limit: 100},{offset: 300, limit: 100},{offset: 400, limit: 100},{offset: 500, limit: 100},{offset: 600, limit:100}];
@@ -42,4 +47,39 @@ export async function loadSongs(){
     catch(error){
         console.error('Error al cargar canciones', error);
     }
+}
+
+const random = (list) => list[Math.floor(Math.random() * list.length)];
+
+export async function loadUsers() {
+  if (await User.exists({ mail: /@sonora\.test$/ })) {
+    console.log('Ya existen usuarios de prueba. Se omite su creación.');
+    return;
+  }
+  const songs = await Song.find({ isActive: true });
+  const password = await bcrypt.hash('sonora123', 10);
+  const users = [];
+  const plays = [];
+
+  for (let i = 1; i <= 500; i++) {
+    const mail = `oyente${i}@sonora.test`;
+    const genres = [...GENRES].sort(() => Math.random() - 0.5).slice(0, 3);
+    users.push({ mail, password, name: `Oyente ${i}`, genres });
+
+    for (let j = 0; j < 15; j++) {
+      const tags = GENRE_TAGS[random(genres)];
+      const options = songs.filter(s => (s.genres || []).some(t => tags.includes(t)));
+      const song = random(options.length > 0 ? options : songs);
+      const daysAgo = Math.random() * 14;
+      plays.push({
+        user_mail: mail,
+        song_id: song.id,
+        seconds: song.duration,
+        createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+      });
+    }
+  }
+  await User.insertMany(users);
+  await Play.insertMany(plays);
+  console.log(`Se crearon ${users.length} usuarios y ${plays.length} reproducciones de prueba.`);
 }

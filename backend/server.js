@@ -2,13 +2,14 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcrypt';
 import JWTService from './jwt.js';
-import { loadSongs } from './seeding.js'
+import { loadSongs, loadUsers } from './seeding.js'
 import { connectDB } from './db.js';
 import User from './models/User.js';
 import Song from './models/Song.js';
-import { GENRES } from './genres.js';
+import { GENRES, GENRE_TAGS } from './genres.js';
 import Playlist from './models/Playlist.js';
 import Like from './models/Like.js';
+import Play from './models/Play.js'; 
 const app = express();
 const saltRounds = 10;
 
@@ -216,6 +217,7 @@ app.post('/user/playlists', checkToken, async (req, res) => {
   }
 });
 
+
 app.get('/user/playlists', checkToken, async (req, res) => {
   try{
     const playlists = await Playlist.find({ user_mail: res.locals.user.mail });
@@ -241,6 +243,41 @@ app.post('/user/playlists/add-song', checkToken, async (req, res) => {
   }
 });
 
+app.delete('/user/playlists/delete-playlist', checkToken, async (req, res) => {
+  try{
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+     await Playlist.deleteOne({ _id: playlist._id});
+    res.status(204).end();
+  }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error:'Playlist inválida' });
+    }
+    res.status(500).json({error: "No se pudo eliminar la playlist"})
+  }
+});
+
+app.patch('/user/playlists/rename-playlist', checkToken, async (req, res) => {
+  try{
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $set: { name: req.body.name }}, { runValidators: true });
+    res.status(200).json({mensaje: 'Playlist renombrada'});
+  }catch(error){
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: Object.values(error.errors)[0].message});
+    }
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
+    res.status(500).json({error: "No se pudo renombrar la playlist"})
+  }
+});
+
 app.post('/user/playlists/remove-song', checkToken, async (req, res) => {
   try{
     const playlist=await findOwnPlaylist(req,res);
@@ -257,10 +294,126 @@ app.post('/user/playlists/remove-song', checkToken, async (req, res) => {
   }
 });
 
+app.patch('/user/playlists/reorder', checkToken, async (req, res) => {
+  const { songs } = req.body;
+  if (!Array.isArray(songs)) {
+    return res.status(400).json({ error: 'El orden debe enviarse como una lista' });
+  }
+  try{
+    const playlist = await findOwnPlaylist(req, res);
+    if (!playlist){
+      return;
+    }
+    const sameSongs = songs.length === playlist.songs.length
+      && new Set(songs).size === songs.length && songs.every(id => playlist.songs.includes(id));
+    if (!sameSongs) {
+      return res.status(400).json({ error: 'La lista debe tener exactamente las mismas canciones de la playlist' });
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $set: { songs } });
+    res.json({ mensaje: 'Orden actualizado' });
+  }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
+    res.status(500).json({ error: 'No se pudo cambiar el orden' });
+  }
+});
+
+app.post('/user/history', checkToken, async (req, res) => {
+  const { song_id, seconds } = req.body;
+  if (typeof song_id !== 'string' || song_id === '') {
+    return res.status(400).json({ error: 'Falta la canción' });
+  }
+  if (typeof seconds !== 'number' || seconds < 0) {
+    return res.status(400).json({ error: 'Los segundos escuchados no son válidos' });
+  }
+  try{
+    const song = await Song.findOne({ id: song_id, isActive: true });
+    if (!song) {
+      return res.status(404).json({ error: 'La canción no existe o no está disponible' });
+    }
+    const threshold = Math.min(30, song.duration/2);
+    if (seconds < threshold) {
+      return res.status(400).json({ error: `La reproducción no alcanzó el mínimo de ${threshold} segundos` });
+    }
+    if (seconds > song.duration+3) {
+  return res.status(400).json({ error: 'Los segundos escuchados superan la duración de la canción' });
+}
+    await Play.create({ user_mail: res.locals.user.mail, song_id, seconds });
+    res.status(201).json({ mensaje: 'Reproducción registrada' });
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo registrar la reproducción' });
+  }
+});
+
+app.get('/user/history', checkToken, async (req, res) => {
+  try{
+    const plays = await Play.find({ user_mail: res.locals.user.mail })
+      .sort({ createdAt: -1 })
+      .limit(50);
+    const songs = await Song.find({ id: { $in: plays.map(p => p.song_id) } });
+    const history = plays.map(p => ({ playedAt: p.createdAt, song: songs.find(s => s.id === p.song_id) || null,}));
+    res.json(history);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo obtener el historial' });
+  }
+});
+
+app.get('/songs/trending', async (req, res) => {
+  try{
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const top = await Play.aggregate([
+      { $match: { createdAt: { $gte: since } } },
+      { $group: { _id: '$song_id', plays: { $sum: 1 } } },
+      { $sort: { plays: -1 } },
+      { $limit: 20 },
+    ]);
+    const songs = await Song.find({ id: { $in: top.map(t => t._id) }, isActive: true });
+    const trending = top
+      .map(t => {
+        const song = songs.find(s => s.id === t._id);
+        if (!song) return null;
+        return { ...song.toObject(), weekPlays: t.plays };
+      })
+      .filter(Boolean);
+    res.json(trending);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener las tendencias' });
+  }
+});
+
+app.get('/user/recommendations', checkToken, async (req, res) => {
+  try{
+    const mail = res.locals.user.mail;
+    const user = await User.findOne({ mail });
+    if (!user) {
+     return res.status(404).json({ error: 'El usuario no existe' });
+}
+    const tags = user.genres.flatMap(g => GENRE_TAGS[g] || []);
+    const listened = await Play.distinct('song_id', { user_mail: mail });
+
+    const top = await Play.aggregate([
+      { $group: { _id: '$song_id', plays: { $sum: 1 } } },
+      { $sort: { plays: -1 } },
+    ]);
+    const songs = await Song.find({ isActive: true, genres: { $in: tags }, id: { $nin: listened } });
+
+    const recommendations = top
+      .map(t => songs.find(s => s.id === t._id))
+      .filter(Boolean)
+      .slice(0, 15)
+      .map(song => ({ ...song.toObject(), reason: `Lo más popular en Sonora según tus preferencias: ${user.genres.join(', ')}` }));
+    res.json(recommendations);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener las recomendaciones' });
+  }
+});
+
 const PORT = process.env.PORT;
 
 await connectDB();
 await loadSongs();
+await loadUsers()
 app.listen(PORT, () => {
   console.log("Vicente observando en el puerto " + PORT);
 });
