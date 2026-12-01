@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
@@ -164,10 +165,50 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
    const favoriteSongs = allSongs.filter(song => likes.includes(String(song.id)))
 
+    // Canciones de la playlist abierta, en el orden guardado en la playlist
     let openSongs = []
     if (openPlaylist) {
-        openSongs = allSongs.filter(s => openPlaylist.songs.includes(s.id))
+        for (const songId of openPlaylist.songs) {
+            const song = allSongs.find(s => s.id === songId)
+            if (song) {
+                openSongs.push(song)
+            }
+        }
     }
+
+    // Mueve una canción una posición hacia arriba (-1) o hacia abajo (+1)
+    const moveSong = async (e, song, direction) => {
+        e.stopPropagation();
+        setActionError('');
+
+        const order = [...openPlaylist.songs];
+        const from = order.indexOf(song.id);
+        const to = from + direction;
+        if (to < 0 || to >= order.length) {
+            return;
+        }
+        // Intercambia la canción con su vecina
+        const neighbor = order[to];
+        order[to] = order[from];
+        order[from] = neighbor;
+
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists/reorder', {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ playlist_id: openPlaylist._id, songs: order })
+            });
+            if (res.ok) {
+                reloadPlaylists();
+            } else {
+                const data = await res.json();
+                setActionError(data.error || 'No se pudo cambiar el orden');
+            }
+        } catch (err) {
+            console.error('Error al reordenar playlist', err);
+            setActionError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+        }
+    };
 
     function isCurrent(song) {
         if (currentSong) {
@@ -222,8 +263,10 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                         {actionError && (
                             <p className="mb-3 text-xs text-red-500">{actionError}</p>
                         )}
-                        {openSongs.map(song => (
+                        {openSongs.map((song, index) => (
                             <SongRow key={song.id} song={song} active={isCurrent(song)} onPlay={() => onPlaySong(song, openSongs)}>
+                                <button onClick={(e) => moveSong(e, song, -1)} disabled={index === 0} aria-label={'Subir ' + song.title} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronUp size={16}></ChevronUp></button>
+                                <button onClick={(e) => moveSong(e, song, 1)} disabled={index === openSongs.length - 1} aria-label={'Bajar ' + song.title} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronDown size={16}></ChevronDown></button>
                                 <button onClick={(e) => removeFromPlaylist(e, song)} className="cursor-pointer rounded-md p-1.5 hover:text-red-500">
                                     Quitar
                                 </button>
