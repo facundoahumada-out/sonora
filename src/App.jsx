@@ -22,6 +22,7 @@ export default function App() {
   const [history, setHistory] = useState([])
   const [playList, setPlayList] = useState([])
   const [position, setPosition] = useState(0)
+  const [checking, setChecking] = useState(true)
   const queue = playList.slice(position + 1)
 
   function startSong(song) {
@@ -148,6 +149,33 @@ function loadPlaylists() {
 }
 
 useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
+
+  // Al abrir o recargar la página, recupera la sesión si hay un token guardado
+  useEffect(() => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      setChecking(false)
+      return
+    }
+    fetch('http://localhost:3000/protected', { headers: authHeaders() })
+      .then(res => {
+        if (!res.ok) throw new Error('Respuesta ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        setUser(data.user.name)
+        setPage('home')
+      })
+      .catch((err) => {
+        console.error('No se pudo recuperar la sesión', err)
+        localStorage.removeItem('token')
+      })
+      .finally(() => setChecking(false))
+  }, [])
+
+  if (checking) {
+    return <p className="py-10 text-center text-sm text-neutral-400">Cargando…</p>
+  }
 
   if (page === 'welcome') {
     return (
