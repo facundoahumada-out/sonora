@@ -6,7 +6,7 @@ import { loadSongs, loadUsers } from './seeding.js'
 import { connectDB } from './db.js';
 import User from './models/User.js';
 import Song from './models/Song.js';
-import { GENRES } from './genres.js';
+import { GENRES, GENRE_TAGS } from './genres.js';
 import Playlist from './models/Playlist.js';
 import Like from './models/Like.js';
 import Play from './models/Play.js'; 
@@ -379,6 +379,33 @@ app.get('/songs/trending', async (req, res) => {
     res.json(trending);
   }catch(error){
     res.status(500).json({ error: 'No se pudieron obtener las tendencias' });
+  }
+});
+
+app.get('/user/recommendations', checkToken, async (req, res) => {
+  try{
+    const mail = res.locals.user.mail;
+    const user = await User.findOne({ mail });
+    if (!user) {
+     return res.status(404).json({ error: 'El usuario no existe' });
+}
+    const tags = user.genres.flatMap(g => GENRE_TAGS[g] || []);
+    const listened = await Play.distinct('song_id', { user_mail: mail });
+
+    const top = await Play.aggregate([
+      { $group: { _id: '$song_id', plays: { $sum: 1 } } },
+      { $sort: { plays: -1 } },
+    ]);
+    const songs = await Song.find({ isActive: true, genres: { $in: tags }, id: { $nin: listened } });
+
+    const recommendations = top
+      .map(t => songs.find(s => s.id === t._id))
+      .filter(Boolean)
+      .slice(0, 15)
+      .map(song => ({ ...song.toObject(), reason: `Lo más popular en Sonora según tus preferencias: ${user.genres.join(', ')}` }));
+    res.json(recommendations);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener las recomendaciones' });
   }
 });
 
