@@ -216,6 +216,7 @@ app.post('/user/playlists', checkToken, async (req, res) => {
   }
 });
 
+
 app.get('/user/playlists', checkToken, async (req, res) => {
   try{
     const playlists = await Playlist.find({ user_mail: res.locals.user.mail });
@@ -238,6 +239,41 @@ app.post('/user/playlists/add-song', checkToken, async (req, res) => {
       return res.status(400).json({ error: 'Playlist inválida' });
     }
     res.status(500).json({error: "No se pudo añadir a playlist"})
+  }
+});
+
+app.delete('/user/playlists/delete-playlist', checkToken, async (req, res) => {
+  try{
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+     await Playlist.deleteOne({ _id: playlist._id});
+    res.status(204).end();
+  }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error:'Playlist inválida' });
+    }
+    res.status(500).json({error: "No se pudo eliminar la playlist"})
+  }
+});
+
+app.patch('/user/playlists/rename-playlist', checkToken, async (req, res) => {
+  try{
+    const playlist=await findOwnPlaylist(req,res);
+    if (!playlist){
+      return;
+    }
+    await Playlist.updateOne({ _id: playlist._id }, { $set: { name: req.body.name }}, { runValidators: true });
+    res.status(200).json({mensaje: 'Playlist renombrada'});
+  }catch(error){
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: Object.values(error.errors)[0].message});
+    }
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Playlist inválida' });
+    }
+    res.status(500).json({error: "No se pudo renombrar la playlist"})
   }
 });
 
