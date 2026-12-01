@@ -149,7 +149,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   let content
   if (page === 'home') {
-    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike}></Home>
+    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists}></Home>
   } else if (page === 'collection') {
     content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes}></Collection>
   } else if (page === 'profile') {
