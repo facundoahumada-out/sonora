@@ -20,6 +20,9 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [actionError, setActionError] = useState('')
+    const [renaming, setRenaming] = useState(false)
+    const [renameValue, setRenameValue] = useState('')
+    const [renameError, setRenameError] = useState('')
     const openPlaylist=playlists.find(pl => pl._id === openId)
     useEffect(() => {
         if (!user) return;
@@ -88,6 +91,76 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         }
     };
 
+    // Abre una playlist y limpia lo que haya quedado de la anterior
+    function openOnePlaylist(id) {
+        setOpenId(id);
+        setRenaming(false);
+        setRenameError('');
+        setActionError('');
+    }
+
+    function startRenaming() {
+        setRenameValue(openPlaylist.name);
+        setRenameError('');
+        setRenaming(true);
+    }
+
+    const renamePlaylist = async () => {
+        const name = renameValue.trim();
+        if (!name) {
+            setRenameError('El nombre de la playlist es requerido');
+            return;
+        }
+        if (name.length > 40) {
+            setRenameError('El nombre de la playlist no puede superar los 40 caracteres');
+            return;
+        }
+        setRenameError('');
+
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists/' + openPlaylist._id, {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ name })
+            });
+            if (res.ok) {
+                setRenaming(false);
+                reloadPlaylists();
+            } else {
+                const data = await res.json();
+                setRenameError(data.error || 'No se pudo renombrar la playlist');
+            }
+        } catch (err) {
+            console.error('Error al renombrar playlist', err);
+            setRenameError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+        }
+    };
+
+    const deletePlaylist = async () => {
+        const confirmed = confirm('¿Eliminar la playlist "' + openPlaylist.name + '"? Esta acción no se puede deshacer.');
+        if (!confirmed) {
+            return;
+        }
+        setActionError('');
+
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists/' + openPlaylist._id, {
+                method: 'DELETE',
+                headers: authHeaders()
+            });
+            if (res.ok) {
+                openOnePlaylist(null);
+                reloadPlaylists();
+            } else {
+                const data = await res.json();
+                setActionError(data.error || 'No se pudo eliminar la playlist');
+            }
+        } catch (err) {
+            console.error('Error al eliminar playlist', err);
+            setActionError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+        }
+    };
+
    const favoriteSongs = allSongs.filter(song => likes.includes(String(song.id)))
 
     let openSongs = []
@@ -124,8 +197,27 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
                 {section === 'playlists' && openPlaylist && (
                     <div>
-                        <button onClick={() => setOpenId(null)} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
-                        <h2 className="mb-3 text-lg font-semibold">{openPlaylist.name}</h2>
+                        <button onClick={() => openOnePlaylist(null)} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
+
+                        {!renaming && (
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
+                                <h2 className="mr-auto text-lg font-semibold">{openPlaylist.name}</h2>
+                                <button onClick={startRenaming} className="h-8 cursor-pointer rounded-md border border-neutral-200 px-3 text-sm hover:border-neutral-900">Renombrar</button>
+                                <button onClick={deletePlaylist} className="h-8 cursor-pointer rounded-md border border-neutral-200 px-3 text-sm text-red-500 hover:border-red-500">Eliminar</button>
+                            </div>
+                        )}
+
+                        {renaming && (
+                            <form onSubmit={(e) => { e.preventDefault(); renamePlaylist(); }} className="mb-3 flex flex-col gap-1.5">
+                                <label htmlFor="playlist-rename" className="text-xs font-medium text-neutral-500">Nuevo nombre</label>
+                                <div className="flex gap-2">
+                                    <input id="playlist-rename" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-900"></input>
+                                    <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-md bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">Guardar</button>
+                                    <button type="button" onClick={() => setRenaming(false)} className="h-9 shrink-0 cursor-pointer rounded-md px-3 text-sm text-neutral-500 hover:text-neutral-900">Cancelar</button>
+                                </div>
+                                {renameError && <p className="text-xs text-red-500">{renameError}</p>}
+                            </form>
+                        )}
                         {actionError && (
                             <p className="mb-3 text-xs text-red-500">{actionError}</p>
                         )}
@@ -156,7 +248,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                         {playlists.length > 0 && (
                             <div className="grid gap-3 sm:grid-cols-2">
                                 {playlists.map((pl) => (
-                                    <button key={pl._id} onClick={() => setOpenId(pl._id)} className="cursor-pointer text-left rounded-lg border border-neutral-100 p-4 shadow-sm hover:border-neutral-200">
+                                    <button key={pl._id} onClick={() => openOnePlaylist(pl._id)} className="cursor-pointer text-left rounded-lg border border-neutral-100 p-4 shadow-sm hover:border-neutral-200">
                                         <p className="font-medium">{pl.name}</p>
                                         <p className="text-xs text-neutral-400">{songCountText(pl)}</p>
                                     </button>
