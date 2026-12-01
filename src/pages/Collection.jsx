@@ -19,6 +19,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
     const [openId, setOpenId] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
+    const [actionError, setActionError] = useState('')
     const openPlaylist=playlists.find(pl => pl._id === openId)
     useEffect(() => {
         if (!user) return;
@@ -46,27 +47,45 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
             return;
         }
         setNameError('');
-        setNewName('');
 
-        const res = await fetch('http://localhost:3000/user/playlists', {
-            method: 'POST',
-            headers: authHeaders(),
-            body: JSON.stringify({ name })
-        });
-
-        if (res.ok) {
-            reloadPlaylists();
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ name })
+            });
+            if (res.ok) {
+                setNewName('');
+                reloadPlaylists();
+            } else {
+                const data = await res.json();
+                setNameError(data.error || 'No se pudo crear la playlist');
+            }
+        } catch (err) {
+            console.error('Error al crear playlist', err);
+            setNameError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
         }
     };
 
     const removeFromPlaylist = async (e, song) => {
         e.stopPropagation();
-        await fetch('http://localhost:3000/user/playlists/remove-song', {
-            method: 'POST',
-            headers: authHeaders(),
-            body: JSON.stringify({ playlist_id: openPlaylist._id, song_id: song.id })
-        });
-        reloadPlaylists();
+        setActionError('');
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists/remove-song', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ playlist_id: openPlaylist._id, song_id: song.id })
+            });
+            if (res.ok) {
+                reloadPlaylists();
+            } else {
+                const data = await res.json();
+                setActionError(data.error || 'No se pudo quitar la canción');
+            }
+        } catch (err) {
+            console.error('Error al quitar canción', err);
+            setActionError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+        }
     };
 
    const favoriteSongs = allSongs.filter(song => likes.includes(String(song.id)))
@@ -107,6 +126,9 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                     <div>
                         <button onClick={() => setOpenId(null)} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
                         <h2 className="mb-3 text-lg font-semibold">{openPlaylist.name}</h2>
+                        {actionError && (
+                            <p className="mb-3 text-xs text-red-500">{actionError}</p>
+                        )}
                         {openSongs.map(song => (
                             <SongRow key={song.id} song={song} active={isCurrent(song)} onPlay={() => onPlaySong(song, openSongs)}>
                                 <button onClick={(e) => removeFromPlaylist(e, song)} className="cursor-pointer rounded-md p-1.5 hover:text-red-500">
@@ -119,15 +141,14 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
                 {section === 'playlists' && !openPlaylist && (
                     <div>
-                        <div className="mb-5 flex flex-wrap gap-2">
-                            <form onSubmit={(e) => { e.preventDefault(); createPlaylist(); }} className="px-2 py-1">
-                                <label className="text-xs text-neutral-500">Nombre de la playlist
-                                    <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva playlist" className="ml-2 rounded-md border border-neutral-200 px-2 py-1 text-sm outline-none focus:border-neutral-900"></input>
-                                </label>
-                            {nameError && <p className="mt-1 text-xs text-red-500">{nameError}</p>}
-                            <button type="submit" className="cursor-pointer rounded-md bg-neutral-900 px-3 py-1 text-sm text-white hover:bg-neutral-700">Crear playlist</button>
-                            </form>
-                        </div>
+                        <form onSubmit={(e) => { e.preventDefault(); createPlaylist(); }} className="mb-5 flex flex-col gap-1.5">
+                            <label htmlFor="playlist-name" className="text-xs font-medium text-neutral-500">Nombre de la playlist</label>
+                            <div className="flex gap-2">
+                                <input id="playlist-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva playlist" className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"></input>
+                                <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-md bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">Crear playlist</button>
+                            </div>
+                            {nameError && <p className="text-xs text-red-500">{nameError}</p>}
+                        </form>
 
                         {playlists.length === 0 && (
                             <p className="py-10 text-center text-neutral-400">Aún no tienes playlists.</p>

@@ -32,6 +32,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
         }
     }
     const [showPlaylists, setShowPlaylists] = useState(false)
+    const [playlistError, setPlaylistError] = useState('')
     const [controls, setControls] = useState(false)
     const audioRef=useRef(null);
     const [time, setTime] = useState(0);
@@ -122,13 +123,24 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
 
     const addToPlaylist = async (playlistId) => {
         if (!currentSong) return;
-        await fetch('http://localhost:3000/user/playlists/add-song', {
-            method: 'POST',
-            headers: authHeaders(),
-            body: JSON.stringify({ playlist_id: playlistId, song_id: currentSong.id })
-        });
-        reloadPlaylists();
-        setShowPlaylists(false);
+        setPlaylistError('');
+        try {
+            const res = await fetch('http://localhost:3000/user/playlists/add-song', {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ playlist_id: playlistId, song_id: currentSong.id })
+            });
+            if (res.ok) {
+                reloadPlaylists();
+                setShowPlaylists(false);
+            } else {
+                const data = await res.json();
+                setPlaylistError(data.error || 'No se pudo agregar la canción');
+            }
+        } catch (err) {
+            console.error('Error al agregar a playlist', err);
+            setPlaylistError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+        }
     };
     return (
         <div>
@@ -162,6 +174,9 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                     <div className="fixed inset-x-2 bottom-[72px] z-30 rounded-2xl border border-neutral-100 bg-white p-2 text-sm shadow-xl md:inset-x-auto md:left-4 md:w-72 md:rounded-xl">
                         <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-neutral-200 md:hidden"></div>
                         <div className="px-2 py-1.5 font-medium">Agregar a playlist</div>
+                        {playlistError && (
+                            <p className="px-2 py-1 text-xs text-red-500">{playlistError}</p>
+                        )}
                         {playlists.length === 0 && (
                             <p className="px-2 py-6 text-center text-neutral-400">Aún no tienes playlists. Crea una en tu Biblioteca.</p>
                         )}
@@ -236,7 +251,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                         <button aria-label="Cerrar panel de playlists" onClick={() => setShowPlaylists(false)} className="cursor-pointer flex h-7 w-7 items-center justify-center rounded-md bg-neutral-100 text-neutral-900"><ListPlus size={14}></ListPlus></button>
                     )}
                     {!showPlaylists && (
-                        <button aria-label="Agregar a playlist" onClick={() => { setShowPlaylists(true); setQueue(false); setControls(false) }} className="cursor-pointer flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:text-neutral-900"><ListPlus size={14}></ListPlus></button>
+                        <button aria-label="Agregar a playlist" onClick={() => { setShowPlaylists(true); setPlaylistError(''); setQueue(false); setControls(false) }} className="cursor-pointer flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:text-neutral-900"><ListPlus size={14}></ListPlus></button>
                     )}
                 </div>
 
