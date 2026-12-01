@@ -359,6 +359,29 @@ app.get('/user/history', checkToken, async (req, res) => {
   }
 });
 
+app.get('/songs/trending', async (req, res) => {
+  try{
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const top = await Play.aggregate([
+      { $match: { createdAt: { $gte: since } } },
+      { $group: { _id: '$song_id', plays: { $sum: 1 } } },
+      { $sort: { plays: -1 } },
+      { $limit: 20 },
+    ]);
+    const songs = await Song.find({ id: { $in: top.map(t => t._id) }, isActive: true });
+    const trending = top
+      .map(t => {
+        const song = songs.find(s => s.id === t._id);
+        if (!song) return null;
+        return { ...song.toObject(), weekPlays: t.plays };
+      })
+      .filter(Boolean);
+    res.json(trending);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener las tendencias' });
+  }
+});
+
 const PORT = process.env.PORT;
 
 await connectDB();
