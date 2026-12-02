@@ -28,7 +28,6 @@ export default function App() {
   function startSong(song) {
     setCurrentSong(song)
     setPlaying(true)
-    setHistory(prev => [{ song: song, playedAt: new Date() }, ...prev].slice(0, 50))
   }
 
   function playSong(song, list) {
@@ -150,6 +149,49 @@ function loadPlaylists() {
 
 useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
+  // Carga el historial guardado en el servidor
+  function loadHistory() {
+    fetch('http://localhost:3000/user/history', { headers: authHeaders() })
+      .then(res => {
+        if (!res.ok) throw new Error('Respuesta ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        const list = []
+        for (const item of toList(data)) {
+          // Si la canción ya no existe en el catálogo, se salta
+          if (item.song) {
+            list.push({ song: item.song, playedAt: new Date(item.playedAt) })
+          }
+        }
+        setHistory(list)
+      })
+      .catch((err) => {
+        console.error('Error al cargar historial', err)
+      })
+  }
+
+  useEffect(() => { if (user) loadHistory(); else setHistory([]) }, [user])
+
+  // El reproductor avisa cuando una canción alcanzó el umbral de escucha
+  async function registerPlay(song, seconds) {
+    try {
+      const res = await fetch('http://localhost:3000/user/history', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ song_id: song.id, seconds: seconds })
+      })
+      if (res.ok) {
+        loadHistory()
+      } else {
+        const data = await res.json()
+        console.error('No se registró la reproducción:', data.error)
+      }
+    } catch (err) {
+      console.error('Error al registrar reproducción', err)
+    }
+  }
+
   // Al abrir o recargar la página, recupera la sesión si hay un token guardado
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -216,7 +258,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     return (
       <div>
         {content}
-        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists}></Reproductor>
+        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists} onPlayRegistered={registerPlay}></Reproductor>
       </div>
     )
   }

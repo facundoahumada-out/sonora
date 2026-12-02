@@ -218,7 +218,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
     }
 
     function playedTime(date) {
-        return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+        return date.toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     }
 
     return (

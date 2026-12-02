@@ -5,7 +5,7 @@ import SongRow from "./SongRow";
 import { songCountText, authHeaders } from "../utils";
 import { leerVolumen, guardarVolumen } from "../cookieConsent";
 
-export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists}) {
+export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists, onPlayRegistered}) {
     const [queue, setQueue] = useState(false)
     let liked = false
     let title = 'Nada sonando'
@@ -35,6 +35,10 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
     const [playlistError, setPlaylistError] = useState('')
     const [controls, setControls] = useState(false)
     const audioRef=useRef(null);
+    // Para el historial: segundos escuchados de la canción actual
+    const listenedRef = useRef(0);
+    const lastTimeRef = useRef(0);
+    const registeredRef = useRef(false);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(() => leerVolumen(70)); // Lee el volumen guardado con la cookie o usa 70 como valor predeterminado
@@ -90,8 +94,34 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
         setTime(value);
     }
 
+    // Se ejecuta en cada actualización del audio (varias veces por segundo)
+    function handleTimeUpdate(e) {
+        const now = e.currentTarget.currentTime;
+        setTime(now);
+
+        // Solo se suma si avanzó poco; un salto grande es porque se movió la barra
+        const diff = now - lastTimeRef.current;
+        if (diff > 0 && diff < 2) {
+            listenedRef.current = listenedRef.current + diff;
+        }
+        lastTimeRef.current = now;
+
+        // Umbral del backend: 30 segundos, o la mitad si la canción es más corta
+        if (currentSong && !registeredRef.current) {
+            const threshold = Math.min(30, currentSong.duration / 2);
+            if (listenedRef.current >= threshold) {
+                registeredRef.current = true;
+                onPlayRegistered(currentSong, listenedRef.current);
+            }
+        }
+    }
+
     useEffect(() => {
         setTime(0);
+        // Canción nueva: se reinicia el conteo
+        listenedRef.current = 0;
+        lastTimeRef.current = 0;
+        registeredRef.current = false;
         if (currentSong) {
             setDuration(currentSong.duration || 0);
         } else {
@@ -144,7 +174,7 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
     };
     return (
         <div>
-            <audio ref={audioRef} src={audioUrl} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)} onEnded={onNext}/>
+            <audio ref={audioRef} src={audioUrl} onTimeUpdate={handleTimeUpdate} onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)} onEnded={onNext}/>
             {queue && (
                 <div>
                     <div onClick={() => setQueue(false)} className="fixed inset-0 z-20 bg-black/20 md:hidden"></div>
