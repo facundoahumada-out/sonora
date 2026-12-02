@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: [true, 'El nombre de usuario es obligatorio'], trim: true, minlength: 1, maxlength: [30, 'El nombre de usuario no puede superar los 30 caracteres.'] },
   rol: { type: String, enum: { values: ['Oyente', 'Artista', 'Administrador'], message: 'Rol no válido' }, default: 'Oyente' },
   genres: { type: [String], default: [] },
+  artist_name: { type: String, trim: true },
 }, { timestamps: true });
 
 export default mongoose.model('User', userSchema);

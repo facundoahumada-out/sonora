@@ -84,8 +84,14 @@ export async function loadUsers() {
       });
     }
   }
-  // Cuenta de prueba con rol Administrador, con la misma contraseña
   users.push({ mail: 'admin@sonora.test', password, name: 'Admin', rol: 'Administrador', genres: [] });
+
+  const songsPerArtist = {};
+  for (const song of songs) {
+    songsPerArtist[song.artist_name] = (songsPerArtist[song.artist_name] || 0) + 1;
+  }
+  const topArtist = Object.keys(songsPerArtist).sort((a, b) => songsPerArtist[b] - songsPerArtist[a])[0];
+  users.push({ mail: 'artista@sonora.test', password, name: 'Artista', rol: 'Artista', artist_name: topArtist, genres: [] });
 
   await User.insertMany(users);
   await Play.insertMany(plays);

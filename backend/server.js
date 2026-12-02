@@ -9,7 +9,8 @@ import Song from './models/Song.js';
 import { GENRES, GENRE_TAGS } from './genres.js';
 import Playlist from './models/Playlist.js';
 import Like from './models/Like.js';
-import Play from './models/Play.js'; 
+import Play from './models/Play.js';
+import Artist from './models/Artist.js';
 const app = express();
 const saltRounds = 10;
 
@@ -119,7 +120,6 @@ const checkToken = (req, res, next) => {
   }
 };
 
-// Deja pasar solo a los usuarios con ese rol. Va después de checkToken, que deja el usuario en res.locals
 const checkRole = (rol) => (req, res, next) => {
   if (res.locals.user.rol !== rol) {
     return res.status(403).json({ error: 'No tienes permiso para esta acción' });
@@ -417,9 +417,6 @@ app.get('/user/recommendations', checkToken, async (req, res) => {
   }
 });
 
-// Administración: todas las rutas exigen sesión y rol Administrador
-
-// Todas las canciones, también las deshabilitadas, para poder volver a habilitarlas
 app.get('/admin/songs', checkToken, checkRole('Administrador'), async (req, res) => {
   try{
     const songs = await Song.find().sort({ title: 1 });
@@ -429,7 +426,6 @@ app.get('/admin/songs', checkToken, checkRole('Administrador'), async (req, res)
   }
 });
 
-// Habilita, deshabilita o edita una canción; solo cambia los campos que lleguen
 app.patch('/admin/songs/update', checkToken, checkRole('Administrador'), async (req, res) => {
   const { song_id, isActive, title, artist_name, album_name, genres } = req.body;
   if (typeof song_id !== 'string' || song_id === '') {
@@ -473,17 +469,15 @@ app.patch('/admin/songs/update', checkToken, checkRole('Administrador'), async (
   }
 });
 
-// Lista de usuarios, solo con los datos que usa el panel
 app.get('/admin/users', checkToken, checkRole('Administrador'), async (req, res) => {
   try{
-    const users = await User.find({}, { mail: 1, name: 1, rol: 1 }).sort({ createdAt: -1 });
+    const users = await User.find({}, { mail: 1, name: 1, rol: 1, artist_name: 1 }).sort({ createdAt: -1 });
     res.json(users);
   }catch(error){
     res.status(500).json({ error: 'No se pudieron obtener los usuarios' });
   }
 });
 
-// Cambia el rol de un usuario. El cambio se aplica cuando ese usuario vuelve a iniciar sesión
 app.patch('/admin/users/role', checkToken, checkRole('Administrador'), async (req, res) => {
   const { user_id, rol } = req.body;
   if (!['Oyente', 'Artista', 'Administrador'].includes(rol)) {
@@ -497,6 +491,18 @@ app.patch('/admin/users/role', checkToken, checkRole('Administrador'), async (re
     if (user.mail === res.locals.user.mail && rol !== 'Administrador') {
       return res.status(400).json({ error: 'No puedes quitarte el rol de administrador a ti mismo' });
     }
+    if (rol === 'Artista') {
+      let artistName = user.name;
+      if (typeof req.body.artist_name === 'string' && req.body.artist_name.trim() !== '') {
+        artistName = req.body.artist_name.trim();
+      }
+      if (!(await Song.exists({ artist_name: artistName }))) {
+        return res.status(400).json({ error: `No hay canciones del artista "${artistName}"` });
+      }
+      user.artist_name = artistName;
+    } else {
+      user.artist_name = undefined;
+    }
     user.rol = rol;
     await user.save();
     res.json({ mensaje: 'Rol actualizado' });
@@ -505,6 +511,64 @@ app.patch('/admin/users/role', checkToken, checkRole('Administrador'), async (re
       return res.status(400).json({ error: 'Usuario inválido' });
     }
     res.status(500).json({ error: 'No se pudo cambiar el rol' });
+  }
+});
+
+app.get('/artists/:name', async (req, res) => {
+  try{
+    const artist = await Artist.findOne({ name: req.params.name });
+    res.json({ name: req.params.name, bio: artist ? artist.bio : '' });
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo obtener el artista' });
+  }
+});
+
+app.get('/artist/me', checkToken, checkRole('Artista'), async (req, res) => {
+  try{
+    const user = await User.findOne({ mail: res.locals.user.mail });
+    if (!user || !user.artist_name) {
+      return res.status(404).json({ error: 'Tu cuenta no está vinculada a un artista' });
+    }
+    const songs = await Song.find({ artist_name: user.artist_name }).sort({ title: 1 });
+    const counts = await Play.aggregate([
+      { $match: { song_id: { $in: songs.map(s => s.id) } } },
+      { $group: { _id: '$song_id', plays: { $sum: 1 } } },
+    ]);
+    const artist = await Artist.findOne({ name: user.artist_name });
+    res.json({
+      artist_name: user.artist_name,
+      bio: artist ? artist.bio : '',
+      songs: songs.map(s => {
+        const count = counts.find(c => c._id === s.id);
+        return { ...s.toObject(), plays: count ? count.plays : 0 };
+      }),
+    });
+  }catch(error){
+    res.status(500).json({ error: 'No se pudo obtener tu perfil de artista' });
+  }
+});
+
+app.patch('/artist/bio', checkToken, checkRole('Artista'), async (req, res) => {
+  const { bio } = req.body;
+  if (typeof bio !== 'string') {
+    return res.status(400).json({ error: 'La biografía debe ser texto' });
+  }
+  try{
+    const user = await User.findOne({ mail: res.locals.user.mail });
+    if (!user || !user.artist_name) {
+      return res.status(404).json({ error: 'Tu cuenta no está vinculada a un artista' });
+    }
+    await Artist.findOneAndUpdate(
+      { name: user.artist_name },
+      { $set: { bio } },
+      { upsert: true, runValidators: true }
+    );
+    res.json({ mensaje: 'Biografía guardada' });
+  }catch(error){
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: Object.values(error.errors)[0].message });
+    }
+    res.status(500).json({ error: 'No se pudo guardar la biografía' });
   }
 });
 
