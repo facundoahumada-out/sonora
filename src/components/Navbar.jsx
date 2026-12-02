@@ -5,12 +5,17 @@ const links = [
     { id: 'collection', name: 'Biblioteca' },
 ]
 
-export default function Navbar({ user, active, onLoad, isAdmin }) {
+export default function Navbar({ user, active, onLoad, isAdmin, isArtist }) {
     const initial = user.charAt(0).toUpperCase()
 
     let adminClass = 'cursor-pointer text-neutral-500 hover:text-neutral-900'
     if (active === 'admin') {
         adminClass = 'cursor-pointer font-medium'
+    }
+
+    let artistClass = 'cursor-pointer text-neutral-500 hover:text-neutral-900'
+    if (active === 'artistDashboard') {
+        artistClass = 'cursor-pointer font-medium'
     }
 
     return (
@@ -26,6 +31,9 @@ export default function Navbar({ user, active, onLoad, isAdmin }) {
                         <button key={tmp.id} onClick={() => onLoad(tmp.id)} className={linkClass}>{tmp.name}</button>
                     )
                 })}
+                {isArtist && (
+                    <button onClick={() => onLoad('artistDashboard')} className={artistClass}>Mi música</button>
+                )}
                 {isAdmin && (
                     <button onClick={() => onLoad('admin')} className={adminClass}>Administración</button>
                 )}
