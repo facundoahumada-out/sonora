@@ -52,6 +52,46 @@ export default function App() {
     }
   }
 
+  // Pone una canción justo después de la que está sonando
+  function addToQueue(song) {
+    // Si no suena nada, simplemente se reproduce
+    if (!currentSong) {
+      playSong(song, [song])
+      return
+    }
+    const list = [...playList]
+    // Si ya estaba más adelante en la cola, se quita para no repetirla
+    for (let i = list.length - 1; i > position; i--) {
+      if (list[i].id === song.id) {
+        list.splice(i, 1)
+      }
+    }
+    list.splice(position + 1, 0, song)
+    setPlayList(list)
+  }
+
+  // index es la posición dentro de la cola (0 = la siguiente canción)
+  function removeFromQueue(index) {
+    const list = [...playList]
+    list.splice(position + 1 + index, 1)
+    setPlayList(list)
+  }
+
+  // Sube (-1) o baja (+1) una canción dentro de la cola
+  function moveInQueue(index, direction) {
+    const from = position + 1 + index
+    const to = from + direction
+    // No puede pasar por encima de la canción actual ni salirse de la lista
+    if (to <= position || to >= playList.length) {
+      return
+    }
+    const list = [...playList]
+    const neighbor = list[to]
+    list[to] = list[from]
+    list[from] = neighbor
+    setPlayList(list)
+  }
+
   useEffect(() => {
     if (!user) {
       setLikes([])
@@ -247,7 +287,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   let content
   if (page === 'home') {
-    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists}></Home>
+    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists} onAddToQueue={addToQueue}></Home>
   } else if (page === 'collection') {
     content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes}></Collection>
   } else if (page === 'profile') {
@@ -258,7 +298,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     return (
       <div>
         {content}
-        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists} onPlayRegistered={registerPlay}></Reproductor>
+        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists} onPlayRegistered={registerPlay} onRemoveFromQueue={removeFromQueue} onMoveInQueue={moveInQueue}></Reproductor>
       </div>
     )
   }

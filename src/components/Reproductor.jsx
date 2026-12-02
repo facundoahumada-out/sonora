@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Play, Pause, SkipBack, SkipForward, ListMusic, Volume2, VolumeX, Heart, ListPlus } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, ListMusic, Volume2, VolumeX, Heart, ListPlus, ChevronUp, ChevronDown, X } from "lucide-react";
 import SongCover from "./SongCover";
 import SongRow from "./SongRow";
 import { songCountText, authHeaders } from "../utils";
 import { leerVolumen, guardarVolumen } from "../cookieConsent";
 
-export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists, onPlayRegistered}) {
+export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists, onPlayRegistered, onRemoveFromQueue, onMoveInQueue}) {
     const [queue, setQueue] = useState(false)
     let liked = false
     let title = 'Nada sonando'
@@ -189,8 +189,12 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                         )}
                         {queueSongs.length > 0 && (
                             <div className="max-h-72 overflow-y-auto">
-                                {queueSongs.map((tmp) => (
-                                    <SongRow key={tmp.id} song={tmp} active={false} onPlay={() => onPlaySong(tmp, queueSongs)}></SongRow>
+                                {queueSongs.map((tmp, index) => (
+                                    <SongRow key={tmp.id + '-' + index} song={tmp} active={false} onPlay={() => onPlaySong(tmp, queueSongs)}>
+                                        <button onClick={(e) => { e.stopPropagation(); onMoveInQueue(index, -1) }} disabled={index === 0} aria-label={'Subir ' + tmp.title + ' en la cola'} className="cursor-pointer rounded-md p-1 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronUp size={14}></ChevronUp></button>
+                                        <button onClick={(e) => { e.stopPropagation(); onMoveInQueue(index, 1) }} disabled={index === queueSongs.length - 1} aria-label={'Bajar ' + tmp.title + ' en la cola'} className="cursor-pointer rounded-md p-1 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronDown size={14}></ChevronDown></button>
+                                        <button onClick={(e) => { e.stopPropagation(); onRemoveFromQueue(index) }} aria-label={'Quitar ' + tmp.title + ' de la cola'} className="cursor-pointer rounded-md p-1 hover:text-red-500"><X size={14}></X></button>
+                                    </SongRow>
                                 ))}
                             </div>
                         )}

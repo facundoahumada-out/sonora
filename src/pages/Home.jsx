@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Heart, ListPlus, X } from "lucide-react";
+import { Search, Heart, ListPlus, ListEnd, Check, X } from "lucide-react";
 import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
@@ -14,10 +14,11 @@ const sections = [
     { id: 'reciente', name: 'Recientes'},
 ]
 
-export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, onToggleLike, playlists, reloadPlaylists }) {
+export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue }) {
     const [section, setSection] = useState('busqueda')
     const [menuSong, setMenuSong] = useState(null);
     const [menuError, setMenuError] = useState('');
+    const [queuedId, setQueuedId] = useState(null);
     const [songs, setSongs]= useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -180,7 +181,29 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     // Botón que se repite en cada canción de las cuatro pestañas
     function playlistButton(song) {
         return (
-            <button onClick={(e) => openMenu(e, song)} aria-label={'Agregar ' + song.title + ' a una playlist'} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900"><ListPlus size={16}></ListPlus></button>
+            <>
+                {queueButton(song)}
+                <button onClick={(e) => openMenu(e, song)} aria-label={'Agregar ' + song.title + ' a una playlist'} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900"><ListPlus size={16}></ListPlus></button>
+            </>
+        );
+    }
+
+    function addToQueue(e, song) {
+        e.stopPropagation();
+        onAddToQueue(song);
+        // Muestra un ✓ por un momento para confirmar
+        setQueuedId(song.id);
+        setTimeout(() => setQueuedId(null), 1500);
+    }
+
+    function queueButton(song) {
+        if (queuedId === song.id) {
+            return (
+                <span aria-live="polite" className="rounded-md p-1.5 text-green-600"><Check size={16}></Check><span className="sr-only">Agregada a la cola</span></span>
+            );
+        }
+        return (
+            <button onClick={(e) => addToQueue(e, song)} aria-label={'Agregar ' + song.title + ' a la cola'} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900"><ListEnd size={16}></ListEnd></button>
         );
     }
 
