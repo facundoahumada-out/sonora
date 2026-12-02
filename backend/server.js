@@ -104,11 +104,14 @@ if (typeof password !== 'string' || password === '') {
 
 });
  
+const closedTokens = new Set();
+
 const checkToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ error: 'Falta token' });
   
   const token = authHeader.split(' ')[1]; 
+  if (closedTokens.has(token)) return res.status(401).json({ error: 'La sesión fue cerrada' });
   const jwtService = new JWTService();
   
   try {
@@ -130,6 +133,11 @@ const checkRole = (rol) => (req, res, next) => {
 app.get('/protected', checkToken, (req, res) => { 
   const user = res.locals.user;
   res.json({ mensaje: "Usuario confirmado", user: user });
+});
+
+app.post('/logout', checkToken, (req, res) => {
+  closedTokens.add(req.headers.authorization.split(' ')[1]);
+  res.status(204).end();
 });
 
 app.patch('/user/preferences', checkToken, async (req,res)=> {

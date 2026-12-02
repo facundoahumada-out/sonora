@@ -198,6 +198,7 @@ export default function App() {
   }
 
   function logout() {
+    fetch(API_URL + '/logout', { method: 'POST', headers: authHeaders() }).catch(() => {})
     localStorage.removeItem('token')
     setUser('')
     setIsNew(false)
