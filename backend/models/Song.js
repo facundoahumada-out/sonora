@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 
 const songSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
-  title: { type: String, required: true },
-  artist_name: { type: String, required: true },
+  title: { type: String, required: [true, 'El título es obligatorio'], trim: true },
+  artist_name: { type: String, required: [true, 'El artista es obligatorio'], trim: true },
   album_name: String,
   duration: { type: Number, min: 0 },
   cover_image: String,
