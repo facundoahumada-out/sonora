@@ -9,13 +9,15 @@ import Profile from "./pages/Profile";
 import Terms from "./pages/Terms";
 import Artist from "./pages/Artist";
 import Admin from "./pages/Admin";
-import { toList, authHeaders } from "./utils";
+import ArtistDashboard from "./pages/ArtistDashboard";
+import { toList, authHeaders, API_URL } from "./utils";
 
 export default function App() {
   const [page, setPage] = useState('landing')
   const [user, setUser] = useState('')
   const [isNew, setIsNew] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isArtist, setIsArtist] = useState(false)
   const [currentSong, setCurrentSong]=useState(null);
   const [playing, setPlaying]=useState(false);
   const [termsFrom, setTermsFrom] = useState('landing')
@@ -111,7 +113,7 @@ export default function App() {
       setLikes([])
       return
     }
-    fetch(`http://localhost:3000/user/likes`, {headers:authHeaders()})
+    fetch(API_URL + '/user/likes', {headers:authHeaders()})
       .then(res => {
         if (!res.ok) throw new Error('Respuesta ' + res.status);
         return res.json();
@@ -136,7 +138,7 @@ export default function App() {
     }
     let saved = false
     try {
-      const res = await fetch('http://localhost:3000/user/likes', {
+      const res = await fetch(API_URL + '/user/likes', {
         method: method,
         headers: authHeaders(),
         body: JSON.stringify({ song_id: String(songId) })
@@ -179,17 +181,19 @@ export default function App() {
 
   // Pregunta al backend el rol del usuario (viene dentro del token)
   function loadRole() {
-    fetch('http://localhost:3000/protected', { headers: authHeaders() })
+    fetch(API_URL + '/protected', { headers: authHeaders() })
       .then(res => {
         if (!res.ok) throw new Error('Respuesta ' + res.status);
         return res.json();
       })
       .then(data => {
         setIsAdmin(data.user.rol === 'Administrador')
+        setIsArtist(data.user.rol === 'Artista')
       })
       .catch((err) => {
         console.error('No se pudo obtener el rol', err)
         setIsAdmin(false)
+        setIsArtist(false)
       })
   }
 
@@ -198,6 +202,7 @@ export default function App() {
     setUser('')
     setIsNew(false)
     setIsAdmin(false)
+    setIsArtist(false)
     setCurrentSong(null)
     setPlaying(false)
     setHistory([])
@@ -207,7 +212,7 @@ export default function App() {
   }
 
 function loadPlaylists() {
-  fetch(`http://localhost:3000/user/playlists`, { headers: authHeaders() })
+  fetch(API_URL + '/user/playlists', { headers: authHeaders() })
     .then(res => {
       if (!res.ok) throw new Error('Respuesta ' + res.status);
       return res.json();
@@ -222,7 +227,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   // Carga el historial guardado en el servidor
   function loadHistory() {
-    fetch('http://localhost:3000/user/history', { headers: authHeaders() })
+    fetch(API_URL + '/user/history', { headers: authHeaders() })
       .then(res => {
         if (!res.ok) throw new Error('Respuesta ' + res.status);
         return res.json();
@@ -247,7 +252,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
   // El reproductor avisa cuando una canción alcanzó el umbral de escucha
   async function registerPlay(song, seconds) {
     try {
-      const res = await fetch('http://localhost:3000/user/history', {
+      const res = await fetch(API_URL + '/user/history', {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ song_id: song.id, seconds: seconds })
@@ -270,7 +275,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
       setChecking(false)
       return
     }
-    fetch('http://localhost:3000/protected', { headers: authHeaders() })
+    fetch(API_URL + '/protected', { headers: authHeaders() })
       .then(res => {
         if (!res.ok) throw new Error('Respuesta ' + res.status);
         return res.json();
@@ -278,6 +283,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
       .then(data => {
         setUser(data.user.name)
         setIsAdmin(data.user.rol === 'Administrador')
+        setIsArtist(data.user.rol === 'Artista')
         setPage('home')
       })
       .catch((err) => {
@@ -315,19 +321,21 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     )
   }
 
-  const pagesWithPlayer = ['home', 'collection', 'profile', 'artist', 'admin']
+  const pagesWithPlayer = ['home', 'collection', 'profile', 'artist', 'admin', 'artistDashboard']
 
   let content
   if (page === 'home') {
-    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists} onAddToQueue={addToQueue} onOpenArtist={openArtist}></Home>
+    content = <Home user={user} isAdmin={isAdmin} isArtist={isArtist} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists} onAddToQueue={addToQueue} onOpenArtist={openArtist}></Home>
   } else if (page === 'collection') {
-    content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onOpenArtist={openArtist}></Collection>
+    content = <Collection user={user} isAdmin={isAdmin} isArtist={isArtist} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onOpenArtist={openArtist}></Collection>
   } else if (page === 'profile') {
-    content = <Profile user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} onLogout={logout}></Profile>
+    content = <Profile user={user} isAdmin={isAdmin} isArtist={isArtist} onLoad={(p) => setPage(p)} onLogout={logout}></Profile>
   } else if (page === 'artist') {
     content = <Artist key={selectedArtist} user={user} artistName={selectedArtist} onLoad={(p) => setPage(p)} onReturn={() => setPage(artistFrom)} currentSong={currentSong} onPlaySong={playSong} onAddToQueue={addToQueue}></Artist>
   } else if (page === 'admin') {
     content = <Admin user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)}></Admin>
+  } else if (page === 'artistDashboard') {
+    content = <ArtistDashboard user={user} isAdmin={isAdmin} isArtist={isArtist} onLoad={(p) => setPage(p)}></ArtistDashboard>
   }
 
   if (pagesWithPlayer.includes(page)) {

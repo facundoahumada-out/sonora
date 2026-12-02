@@ -2,16 +2,17 @@ import { useState, useEffect } from "react";
 import { ListEnd } from "lucide-react";
 import Navbar from "../components/Navbar";
 import SongRow from "../components/SongRow";
-import { toList } from "../utils";
+import { toList, API_URL } from "../utils";
 import { GENRE_TAGS, GENRES } from "../genres";
 
 export default function Artist({ user, artistName, onLoad, onReturn, currentSong, onPlaySong, onAddToQueue }) {
     const [songs, setSongs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [bio, setBio] = useState('');
 
     useEffect(() => {
-        fetch('http://localhost:3000/songs')
+        fetch(API_URL + '/songs')
             .then(res => {
                 if (!res.ok) throw new Error('Respuesta ' + res.status);
                 return res.json();
@@ -23,6 +24,23 @@ export default function Artist({ user, artistName, onLoad, onReturn, currentSong
             })
             .finally(() => setLoading(false));
     }, []);
+
+    // Biografía del artista (si no tiene o falla, simplemente no se muestra)
+    useEffect(() => {
+        fetch(API_URL + '/artists/' + encodeURIComponent(artistName))
+            .then(res => {
+                if (!res.ok) throw new Error('Respuesta ' + res.status);
+                return res.json();
+            })
+            .then(data => {
+                if (data.bio) {
+                    setBio(data.bio);
+                }
+            })
+            .catch((err) => {
+                console.error('No se pudo cargar la biografía', err);
+            });
+    }, [artistName]);
 
     // Canciones de este artista
     const artistSongs = songs.filter(song => song.artist_name === artistName);
@@ -87,6 +105,9 @@ export default function Artist({ user, artistName, onLoad, onReturn, currentSong
 
                 <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Artista</p>
                 <h1 className="mb-1 text-2xl font-semibold tracking-tight">{artistName}</h1>
+                {bio && (
+                    <p className="mb-3 mt-2 whitespace-pre-line text-neutral-600">{bio}</p>
+                )}
 
                 {loading && (
                     <p className="py-10 text-center text-neutral-400">Cargando artista…</p>

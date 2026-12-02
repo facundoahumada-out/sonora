@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Logo from "../components/Logo";
+import { API_URL } from "../utils";
 
 const inputClase = 'h-9 w-full rounded-md border border-neutral-200 px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900'
 const botonPrincipal = 'h-9 w-full rounded-md bg-neutral-900 font-medium text-white mt-4 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
@@ -19,7 +20,7 @@ export default function Auth({ startingMode, onReturn, onEnter, onTerms}) {
         
         if (mode === 'register') {
             try{
-                const response=await fetch('http://localhost:3000/register', {
+                const response=await fetch(API_URL + '/register', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ mail, password, rol: 'Oyente', name })
@@ -41,7 +42,7 @@ export default function Auth({ startingMode, onReturn, onEnter, onTerms}) {
             }
         } else {
             try{
-                const response=await fetch('http://localhost:3000/login', {
+                const response=await fetch(API_URL + '/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ mail, password })

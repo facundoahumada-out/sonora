@@ -3,7 +3,7 @@ import { Search, Heart, ListPlus, ListEnd, Check, X } from "lucide-react";
 import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
-import { songCountText, authHeaders } from "../utils";
+import { songCountText, authHeaders, API_URL } from "../utils";
 import { GENRE_TAGS, GENRES } from "../genres";
 
 const sections = [
@@ -13,7 +13,7 @@ const sections = [
     { id: 'novedades', name: 'Novedades'},
 ]
 
-export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue, onOpenArtist }) {
+export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, onPlaySong, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue, onOpenArtist }) {
     const [section, setSection] = useState('busqueda')
     const [menuSong, setMenuSong] = useState(null);
     const [menuError, setMenuError] = useState('');
@@ -34,7 +34,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     // Recomendaciones del backend según los géneros elegidos por el usuario
     useEffect(() => {
         if (!user) return;
-        fetch('http://localhost:3000/user/recommendations', { headers: authHeaders() })
+        fetch(API_URL + '/user/recommendations', { headers: authHeaders() })
         .then(res => {
             if (!res.ok) throw new Error('Respuesta ' + res.status);
             return res.json();
@@ -49,7 +49,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
 
     // Tendencias calculadas por el backend con las reproducciones de los últimos 7 días
     useEffect(() => {
-        fetch('http://localhost:3000/songs/trending')
+        fetch(API_URL + '/songs/trending')
         .then(res => {
             if (!res.ok) throw new Error('Respuesta ' + res.status);
             return res.json();
@@ -63,7 +63,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     }, []);
 
     useEffect(()=>{
-        fetch('http://localhost:3000/songs')
+        fetch(API_URL + '/songs')
         .then(res=> {
             if (!res.ok) throw new Error('Respuesta ' + res.status);
             return res.json();
@@ -213,7 +213,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     async function addToPlaylist(playlistId, song) {
         setMenuError('');
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/add-song', {
+            const res = await fetch(API_URL + '/user/playlists/add-song', {
                 method: 'POST',
                 headers: authHeaders(),
                 body: JSON.stringify({ playlist_id: playlistId, song_id: song.id })
@@ -247,7 +247,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
 
     return (
         <div className="min-h-screen bg-white pb-24 text-sm text-neutral-900">
-            <Navbar user={user} active="home" onLoad={onLoad} isAdmin={isAdmin}></Navbar>
+            <Navbar user={user} active="home" onLoad={onLoad} isAdmin={isAdmin} isArtist={isArtist}></Navbar>
 
             <main className="mx-auto w-full max-w-[720px] px-6 pt-16">
                 <h1 className="mb-4 text-2xl font-semibold tracking-tight">Hola, {user}</h1>

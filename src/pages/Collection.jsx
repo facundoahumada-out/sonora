@@ -3,7 +3,7 @@ import { ChevronUp, ChevronDown } from "lucide-react";
 import Navbar from "../components/Navbar"
 import Tabs from "../components/Tabs";
 import SongRow from "../components/SongRow";
-import { authHeaders } from "../utils";
+import { authHeaders, API_URL } from "../utils";
 import { toList, songCountText } from "../utils";
 
 const sections = [
@@ -12,7 +12,7 @@ const sections = [
     { id: 'historial', name: 'Historial'},
 ]
 
-export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, playlists, reloadPlaylists, onOpenArtist }) {
+export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSong, onPlaySong, history, likes, playlists, reloadPlaylists, onOpenArtist }) {
     const [section, setSection] = useState('playlists')
     const [newName, setNewName] = useState('')
     const [nameError, setNameError] = useState('')
@@ -27,7 +27,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
     const openPlaylist=playlists.find(pl => pl._id === openId)
     useEffect(() => {
         if (!user) return;
-        fetch('http://localhost:3000/songs')
+        fetch(API_URL + '/songs')
             .then(res => {
                 if (!res.ok) throw new Error('Respuesta ' + res.status);
                 return res.json();
@@ -53,7 +53,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         setNameError('');
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists', {
+            const res = await fetch(API_URL + '/user/playlists', {
                 method: 'POST',
                 headers: authHeaders(),
                 body: JSON.stringify({ name })
@@ -75,7 +75,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         e.stopPropagation();
         setActionError('');
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/remove-song', {
+            const res = await fetch(API_URL + '/user/playlists/remove-song', {
                 method: 'POST',
                 headers: authHeaders(),
                 body: JSON.stringify({ playlist_id: openPlaylist._id, song_id: song.id })
@@ -119,7 +119,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         setRenameError('');
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/rename-playlist', {
+            const res = await fetch(API_URL + '/user/playlists/rename-playlist', {
                 method: 'PATCH',
                 headers: authHeaders(),
                 body: JSON.stringify({ playlist_id: openPlaylist._id, name })
@@ -145,7 +145,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         setActionError('');
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/delete-playlist', {
+            const res = await fetch(API_URL + '/user/playlists/delete-playlist', {
                 method: 'DELETE',
                 headers: authHeaders(),
                 body: JSON.stringify({ playlist_id: openPlaylist._id })
@@ -193,7 +193,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
         order[from] = neighbor;
 
         try {
-            const res = await fetch('http://localhost:3000/user/playlists/reorder', {
+            const res = await fetch(API_URL + '/user/playlists/reorder', {
                 method: 'PATCH',
                 headers: authHeaders(),
                 body: JSON.stringify({ playlist_id: openPlaylist._id, songs: order })
@@ -223,7 +223,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
     return (
         <div className="min-h-screen bg-white pb-24 text-sm text-neutral-900">
-            <Navbar user={user} active="collection" onLoad={onLoad} isAdmin={isAdmin}></Navbar>
+            <Navbar user={user} active="collection" onLoad={onLoad} isAdmin={isAdmin} isArtist={isArtist}></Navbar>
 
             <main className="mx-auto w-full max-w-[720px] px-6 pt-16">
                 <h1 className="mb-6 text-2xl font-semibold tracking-tight">Tu biblioteca</h1>

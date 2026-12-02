@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import Tabs from "../components/Tabs";
-import { toList, authHeaders } from "../utils";
+import { toList, authHeaders, API_URL } from "../utils";
 
 const sections = [
     { id: 'canciones', name: 'Canciones' },
@@ -37,7 +37,7 @@ export default function Admin({ user, isAdmin, onLoad }) {
     const [userActionError, setUserActionError] = useState('')
 
     function loadSongs() {
-        fetch('http://localhost:3000/admin/songs', { headers: authHeaders() })
+        fetch(API_URL + '/admin/songs', { headers: authHeaders() })
             .then(res => {
                 if (!res.ok) throw new Error('Respuesta ' + res.status);
                 return res.json();
@@ -54,7 +54,7 @@ export default function Admin({ user, isAdmin, onLoad }) {
     }
 
     function loadUsers() {
-        fetch('http://localhost:3000/admin/users', { headers: authHeaders() })
+        fetch(API_URL + '/admin/users', { headers: authHeaders() })
             .then(res => {
                 if (!res.ok) throw new Error('Respuesta ' + res.status);
                 return res.json();
@@ -79,7 +79,7 @@ export default function Admin({ user, isAdmin, onLoad }) {
     // Envía cambios de una canción al backend; devuelve el mensaje de error o '' si salió bien
     async function updateSong(changes) {
         try {
-            const res = await fetch('http://localhost:3000/admin/songs/update', {
+            const res = await fetch(API_URL + '/admin/songs/update', {
                 method: 'PATCH',
                 headers: authHeaders(),
                 body: JSON.stringify(changes)
@@ -157,7 +157,7 @@ export default function Admin({ user, isAdmin, onLoad }) {
     async function changeRole(targetUser, rol) {
         setUserActionError('');
         try {
-            const res = await fetch('http://localhost:3000/admin/users/role', {
+            const res = await fetch(API_URL + '/admin/users/role', {
                 method: 'PATCH',
                 headers: authHeaders(),
                 body: JSON.stringify({ user_id: targetUser._id, rol: rol })

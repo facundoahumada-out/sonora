@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Tag, Guitar, Sparkles, Disc3, Zap, Piano, MicVocal, Coffee, Music, Flame, Moon, ArrowRight } from "lucide-react";
 import Logo from "../components/Logo";
+import { API_URL } from "../utils";
 
 const genres = [
     { name: 'Rock', icon: <Guitar size={16} />, color: 'bg-orange-50 text-orange-700 ring-orange-200' },
@@ -36,7 +37,7 @@ export default function Welcome({ user, isNew, onContinue }) {
         }
     }
     async function save(){
-        const response=await fetch('http://localhost:3000/user/preferences', {
+        const response=await fetch(API_URL + '/user/preferences', {
             method: 'PATCH',
             headers:{
                 'Content-Type': 'application/json','Authorization': 'Bearer '+localStorage.getItem('token')},
