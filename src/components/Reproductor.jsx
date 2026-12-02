@@ -5,7 +5,7 @@ import SongRow from "./SongRow";
 import { songCountText, authHeaders } from "../utils";
 import { leerVolumen, guardarVolumen } from "../cookieConsent";
 
-export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists, onPlayRegistered, onRemoveFromQueue, onMoveInQueue}) {
+export default function Reproductor ({currentSong, playing, setPlaying, user, likes, onToggleLike, queueSongs, onPlaySong, onNext, onPrevious, hasPrevious, playlists, reloadPlaylists, onPlayRegistered, onRemoveFromQueue, onMoveInQueue, onOpenArtist}) {
     const [queue, setQueue] = useState(false)
     let liked = false
     let title = 'Nada sonando'
@@ -235,7 +235,12 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-neutral-200"></div>
                         <p className="text-center font-medium">{title}</p>
                         
-                        <p className="text-center text-xs text-neutral-400">{artist}</p>
+                        {currentSong && (
+                            <button onClick={() => { setControls(false); onOpenArtist(currentSong.artist_name) }} aria-label={'Ver perfil de ' + artist} className="mx-auto block cursor-pointer text-center text-xs text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-900">{artist}</button>
+                        )}
+                        {!currentSong && (
+                            <p className="text-center text-xs text-neutral-400">{artist}</p>
+                        )}
                         <div className="mt-4 flex items-center gap-2 text-[10px] text-neutral-400">
                             <span>{formatTime(time)}</span>
                             <input type="range" aria-label="Progreso de la canción" min="0" max={duration || 0} step="any" value={time} onChange={seek} disabled={!currentSong} className="h-1 flex-1 cursor-pointer accent-neutral-900 disabled:cursor-default" />
@@ -269,10 +274,15 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
                     {!currentSong && (
                         <div className="h-10 w-10 rounded-md bg-neutral-100"></div>
                     )}
-                    <button onClick={() => {setControls(true); setQueue(false); setShowPlaylists(false)}} className="cursor-pointer text-left md:pointer-events-none">
-                        <p className="font-medium">{title}</p>
-                        <p className="text-xs text-neutral-400">{artist}</p>
-                    </button>
+                    <div className="min-w-0 text-left">
+                        <button onClick={() => {setControls(true); setQueue(false); setShowPlaylists(false)}} className="block cursor-pointer text-left font-medium md:pointer-events-none">{title}</button>
+                        {currentSong && (
+                            <button onClick={() => onOpenArtist(currentSong.artist_name)} aria-label={'Ver perfil de ' + artist} className="block cursor-pointer text-left text-xs text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-900">{artist}</button>
+                        )}
+                        {!currentSong && (
+                            <p className="text-xs text-neutral-400">{artist}</p>
+                        )}
+                    </div>
 
                     {liked && (
                         <button aria-label="Quitar de favoritos" onClick={() => currentSong&&onToggleLike(currentSong.id)} className="cursor-pointer ml-2 text-red-400"><Heart size={14} fill="currentColor"></Heart></button>

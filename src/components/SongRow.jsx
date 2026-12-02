@@ -1,6 +1,6 @@
 import SongCover from "./SongCover";
 
-export default function SongRow({ song, subtitle, active, onPlay, children }) {
+export default function SongRow({ song, subtitle, detail, active, onPlay, onArtistClick, children }) {
     let shownSubtitle = song.artist_name
     if (subtitle) {
         shownSubtitle = subtitle
@@ -18,7 +18,15 @@ export default function SongRow({ song, subtitle, active, onPlay, children }) {
             <SongCover song={song} playable active={active}></SongCover>
             <div>
                 <p className="font-medium">{song.title}</p>
-                <p className="text-xs text-neutral-400">{shownSubtitle}</p>
+                {onArtistClick && (
+                    <p className="text-xs text-neutral-400">
+                        <button onClick={(e) => { e.stopPropagation(); onArtistClick(song.artist_name) }} aria-label={'Ver perfil de ' + song.artist_name} className="cursor-pointer text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-900">{song.artist_name}</button>
+                        {detail && <span> · {detail}</span>}
+                    </p>
+                )}
+                {!onArtistClick && (
+                    <p className="text-xs text-neutral-400">{shownSubtitle}</p>
+                )}
             </div>
             <div className="ml-auto flex items-center gap-1 text-neutral-400">
                 {children}

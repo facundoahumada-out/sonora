@@ -7,6 +7,7 @@ import Collection from "./pages/Collection"
 import Reproductor from "./components/Reproductor";
 import Profile from "./pages/Profile";
 import Terms from "./pages/Terms";
+import Artist from "./pages/Artist";
 import { toList, authHeaders } from "./utils";
 
 export default function App() {
@@ -23,6 +24,13 @@ export default function App() {
   const [playList, setPlayList] = useState([])
   const [position, setPosition] = useState(0)
   const [checking, setChecking] = useState(true)
+  const [selectedArtist, setSelectedArtist] = useState('')
+
+  // Abre el perfil de un artista
+  function openArtist(name) {
+    setSelectedArtist(name)
+    setPage('artist')
+  }
   const queue = playList.slice(position + 1)
 
   function startSong(song) {
@@ -283,22 +291,24 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     )
   }
 
-  const pagesWithPlayer = ['home', 'collection', 'profile']
+  const pagesWithPlayer = ['home', 'collection', 'profile', 'artist']
 
   let content
   if (page === 'home') {
-    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists} onAddToQueue={addToQueue}></Home>
+    content = <Home user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onToggleLike={toggleLike} playlists={playlists} reloadPlaylists={loadPlaylists} onAddToQueue={addToQueue} onOpenArtist={openArtist}></Home>
   } else if (page === 'collection') {
-    content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes}></Collection>
+    content = <Collection user={user} isAdmin={isAdmin} playlists={playlists} reloadPlaylists={loadPlaylists} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} history={history} likes={likes} onOpenArtist={openArtist}></Collection>
   } else if (page === 'profile') {
     content = <Profile user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} onLogout={logout}></Profile>
+  } else if (page === 'artist') {
+    content = <Artist key={selectedArtist} user={user} artistName={selectedArtist} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} onAddToQueue={addToQueue}></Artist>
   }
 
   if (pagesWithPlayer.includes(page)) {
     return (
       <div>
         {content}
-        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists} onPlayRegistered={registerPlay} onRemoveFromQueue={removeFromQueue} onMoveInQueue={moveInQueue}></Reproductor>
+        <Reproductor currentSong={currentSong} playing={playing} setPlaying={setPlaying} user={user} likes={likes} onToggleLike={toggleLike} queueSongs={queue} onPlaySong={playSong} onNext={playNext} onPrevious={playPrevious} hasPrevious={position > 0} playlists={playlists} reloadPlaylists={loadPlaylists} onPlayRegistered={registerPlay} onRemoveFromQueue={removeFromQueue} onMoveInQueue={moveInQueue} onOpenArtist={openArtist}></Reproductor>
       </div>
     )
   }

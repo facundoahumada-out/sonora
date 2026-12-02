@@ -12,7 +12,7 @@ const sections = [
     { id: 'historial', name: 'Historial'},
 ]
 
-export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, playlists, reloadPlaylists }) {
+export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, playlists, reloadPlaylists, onOpenArtist }) {
     const [section, setSection] = useState('playlists')
     const [newName, setNewName] = useState('')
     const [nameError, setNameError] = useState('')
@@ -264,7 +264,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                             <p className="mb-3 text-xs text-red-500">{actionError}</p>
                         )}
                         {openSongs.map((song, index) => (
-                            <SongRow key={song.id} song={song} active={isCurrent(song)} onPlay={() => onPlaySong(song, openSongs)}>
+                            <SongRow key={song.id} song={song} onArtistClick={onOpenArtist} active={isCurrent(song)} onPlay={() => onPlaySong(song, openSongs)}>
                                 <button onClick={(e) => moveSong(e, song, -1)} disabled={index === 0} aria-label={'Subir ' + song.title} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronUp size={16}></ChevronUp></button>
                                 <button onClick={(e) => moveSong(e, song, 1)} disabled={index === openSongs.length - 1} aria-label={'Bajar ' + song.title} className="cursor-pointer rounded-md p-1.5 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-30"><ChevronDown size={16}></ChevronDown></button>
                                 <button onClick={(e) => removeFromPlaylist(e, song)} className="cursor-pointer rounded-md p-1.5 hover:text-red-500">
@@ -310,7 +310,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                         {favoriteSongs.length > 0 && (
                             <div className="flex flex-col gap-1">
                                 {favoriteSongs.map((song) => (
-                                    <SongRow key={song.id} song={song} active={isCurrent(song)} onPlay={() => onPlaySong(song, favoriteSongs)}></SongRow>
+                                    <SongRow key={song.id} song={song} onArtistClick={onOpenArtist} active={isCurrent(song)} onPlay={() => onPlaySong(song, favoriteSongs)}></SongRow>
                                 ))}
                             </div>
                         )}
@@ -321,7 +321,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
                     <p className="py-10 text-center text-neutral-400">Aún no has escuchado canciones.</p>
                 )}
                 {section === 'historial' && history.map((item) => (
-                    <SongRow key={item.playedAt.getTime() + '-' + item.song.id} song={item.song} active={isCurrent(item.song)} onPlay={() => onPlaySong(item.song, [item.song])}>
+                    <SongRow key={item.playedAt.getTime() + '-' + item.song.id} song={item.song} onArtistClick={onOpenArtist} active={isCurrent(item.song)} onPlay={() => onPlaySong(item.song, [item.song])}>
                         <div>{playedTime(item.playedAt)}</div>
                     </SongRow>
                 ))}

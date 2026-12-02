@@ -14,7 +14,7 @@ const sections = [
     { id: 'reciente', name: 'Recientes'},
 ]
 
-export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue }) {
+export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue, onOpenArtist }) {
     const [section, setSection] = useState('busqueda')
     const [menuSong, setMenuSong] = useState(null);
     const [menuError, setMenuError] = useState('');
@@ -120,6 +120,20 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
         const text = (tmp.title + ' ' + tmp.artist_name + ' ' + tmp.album_name + ' ' + genres).toLowerCase();
         return text.includes(search);
     });
+
+    // Artistas cuyo nombre coincide con lo escrito (máximo 8)
+    const matchingArtists = [];
+    if (search) {
+        for (const tmp of songs) {
+            const name = tmp.artist_name;
+            if (name.toLowerCase().includes(search) && !matchingArtists.includes(name)) {
+                matchingArtists.push(name);
+            }
+            if (matchingArtists.length === 8) {
+                break;
+            }
+        }
+    }
 
     function changeQuery(e) {
         setQuery(e.target.value);
@@ -290,6 +304,16 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                     <p className="py-10 text-center text-neutral-400">No hay canciones disponibles por ahora.</p>
                 )}
 
+                {section === 'busqueda' && matchingArtists.length > 0 && (
+                    <div className="mb-3 mt-2">
+                        <p className="mb-2 text-xs font-medium text-neutral-500">Artistas</p>
+                        <div className="flex flex-wrap gap-2">
+                            {matchingArtists.map(name => (
+                                <button key={name} onClick={() => onOpenArtist(name)} className="cursor-pointer rounded-full border border-neutral-200 px-3 py-1 text-sm hover:border-neutral-900">{name}</button>
+                            ))}
+                        </div>
+                    </div>
+                )}
                 {section === 'busqueda' && songs.length > 0 && results.length === 0 && (
                     <p className="py-10 text-center text-neutral-400">No hay canciones que coincidan con tu búsqueda o filtros.</p>
                 )}
@@ -304,7 +328,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                         likeFill = 'currentColor';
                     }
                     return (
-                        <SongRow key={tmp.id} song={tmp} subtitle={tmp.artist_name + ' · ' + tmp.album_name} active={isCurrent(tmp)} onPlay={() => play(tmp, results)}>
+                        <SongRow key={tmp.id} song={tmp} detail={tmp.album_name} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, results)}>
                         <button onClick={(e) => { e.stopPropagation(); onToggleLike(tmp.id) }} aria-label={likeLabel} aria-pressed={isLiked} className={likeClass}><Heart size={16} fill={likeFill}></Heart></button>
                         {playlistButton(tmp)}
                         </SongRow>);
@@ -322,7 +346,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                     <p className="mb-2 mt-2 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-500">{recommendations[0].reason}</p>
                 )}
                 {section === 'paraTi' && recommendations.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, recommendations)}>
+                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, recommendations)}>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
@@ -337,13 +361,13 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                     <p className="py-10 text-center text-neutral-400">Aún no hay reproducciones esta semana.</p>
                 )}
                 {section === 'tendencias' && trending.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, trending)}>
+                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, trending)}>
                         <div>{playsText(tmp.weekPlays)}</div>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
                 {section === 'novedades' && newest.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, newest)}>
+                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, newest)}>
                         <div>{new Date(tmp.release_date + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                         {playlistButton(tmp)}
                     </SongRow>
@@ -352,7 +376,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                     <p className="py-10 text-center text-neutral-400">Aún no has escuchado canciones.</p>
                 )}
                 {section === 'reciente' && recent.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} active={isCurrent(tmp)} onPlay={() => play(tmp, recent)}>
+                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, recent)}>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
