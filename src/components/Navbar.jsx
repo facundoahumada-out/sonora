@@ -5,8 +5,13 @@ const links = [
     { id: 'collection', name: 'Biblioteca' },
 ]
 
-export default function Navbar({ user, active, onLoad }) {
+export default function Navbar({ user, active, onLoad, isAdmin }) {
     const initial = user.charAt(0).toUpperCase()
+
+    let adminClass = 'cursor-pointer text-neutral-500 hover:text-neutral-900'
+    if (active === 'admin') {
+        adminClass = 'cursor-pointer font-medium'
+    }
 
     return (
         <nav className="flex h-16 items-center px-6">
@@ -21,6 +26,9 @@ export default function Navbar({ user, active, onLoad }) {
                         <button key={tmp.id} onClick={() => onLoad(tmp.id)} className={linkClass}>{tmp.name}</button>
                     )
                 })}
+                {isAdmin && (
+                    <button onClick={() => onLoad('admin')} className={adminClass}>Administración</button>
+                )}
                 {active === 'profile' && (
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">{initial}</span>
                 )}

@@ -5,7 +5,7 @@ import SongRow from "../components/SongRow";
 import { toList } from "../utils";
 import { GENRE_TAGS, GENRES } from "../genres";
 
-export default function Artist({ user, artistName, onLoad, currentSong, onPlaySong, onAddToQueue }) {
+export default function Artist({ user, artistName, onLoad, onReturn, currentSong, onPlaySong, onAddToQueue }) {
     const [songs, setSongs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -83,7 +83,7 @@ export default function Artist({ user, artistName, onLoad, currentSong, onPlaySo
             <Navbar user={user} active="artist" onLoad={onLoad}></Navbar>
 
             <main className="mx-auto w-full max-w-[720px] px-6 pt-16">
-                <button onClick={() => onLoad('home')} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
+                <button onClick={onReturn} className="cursor-pointer mb-4 text-neutral-500 hover:text-neutral-900">← Volver</button>
 
                 <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Artista</p>
                 <h1 className="mb-1 text-2xl font-semibold tracking-tight">{artistName}</h1>

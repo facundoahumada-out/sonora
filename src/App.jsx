@@ -8,6 +8,7 @@ import Reproductor from "./components/Reproductor";
 import Profile from "./pages/Profile";
 import Terms from "./pages/Terms";
 import Artist from "./pages/Artist";
+import Admin from "./pages/Admin";
 import { toList, authHeaders } from "./utils";
 
 export default function App() {
@@ -25,9 +26,14 @@ export default function App() {
   const [position, setPosition] = useState(0)
   const [checking, setChecking] = useState(true)
   const [selectedArtist, setSelectedArtist] = useState('')
+  const [artistFrom, setArtistFrom] = useState('home')
 
-  // Abre el perfil de un artista
+  // Abre el perfil de un artista y recuerda desde qué página se llegó
   function openArtist(name) {
+    // Si ya estamos en un perfil de artista, se mantiene la página de origen
+    if (page !== 'artist') {
+      setArtistFrom(page)
+    }
     setSelectedArtist(name)
     setPage('artist')
   }
@@ -168,6 +174,23 @@ export default function App() {
     setUser(name)
     setIsNew(New)
     setPage('welcome')
+    loadRole()
+  }
+
+  // Pregunta al backend el rol del usuario (viene dentro del token)
+  function loadRole() {
+    fetch('http://localhost:3000/protected', { headers: authHeaders() })
+      .then(res => {
+        if (!res.ok) throw new Error('Respuesta ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        setIsAdmin(data.user.rol === 'Administrador')
+      })
+      .catch((err) => {
+        console.error('No se pudo obtener el rol', err)
+        setIsAdmin(false)
+      })
   }
 
   function logout() {
@@ -254,6 +277,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
       })
       .then(data => {
         setUser(data.user.name)
+        setIsAdmin(data.user.rol === 'Administrador')
         setPage('home')
       })
       .catch((err) => {
@@ -291,7 +315,7 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     )
   }
 
-  const pagesWithPlayer = ['home', 'collection', 'profile', 'artist']
+  const pagesWithPlayer = ['home', 'collection', 'profile', 'artist', 'admin']
 
   let content
   if (page === 'home') {
@@ -301,7 +325,9 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
   } else if (page === 'profile') {
     content = <Profile user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)} onLogout={logout}></Profile>
   } else if (page === 'artist') {
-    content = <Artist key={selectedArtist} user={user} artistName={selectedArtist} onLoad={(p) => setPage(p)} currentSong={currentSong} onPlaySong={playSong} onAddToQueue={addToQueue}></Artist>
+    content = <Artist key={selectedArtist} user={user} artistName={selectedArtist} onLoad={(p) => setPage(p)} onReturn={() => setPage(artistFrom)} currentSong={currentSong} onPlaySong={playSong} onAddToQueue={addToQueue}></Artist>
+  } else if (page === 'admin') {
+    content = <Admin user={user} isAdmin={isAdmin} onLoad={(p) => setPage(p)}></Admin>
   }
 
   if (pagesWithPlayer.includes(page)) {

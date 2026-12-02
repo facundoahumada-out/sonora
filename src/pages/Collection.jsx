@@ -223,7 +223,7 @@ export default function Collection ({ user, isAdmin, onLoad, currentSong, onPlay
 
     return (
         <div className="min-h-screen bg-white pb-24 text-sm text-neutral-900">
-            <Navbar user={user} active="collection" onLoad={onLoad}></Navbar>
+            <Navbar user={user} active="collection" onLoad={onLoad} isAdmin={isAdmin}></Navbar>
 
             <main className="mx-auto w-full max-w-[720px] px-6 pt-16">
                 <h1 className="mb-6 text-2xl font-semibold tracking-tight">Tu biblioteca</h1>

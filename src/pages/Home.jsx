@@ -258,7 +258,7 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
 
     return (
         <div className="min-h-screen bg-white pb-24 text-sm text-neutral-900">
-            <Navbar user={user} active="home" onLoad={onLoad}></Navbar>
+            <Navbar user={user} active="home" onLoad={onLoad} isAdmin={isAdmin}></Navbar>
 
             <main className="mx-auto w-full max-w-[720px] px-6 pt-16">
                 <h1 className="mb-4 text-2xl font-semibold tracking-tight">Hola, {user}</h1>
