@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Tag, Guitar, Sparkles, Disc3, Zap, Piano, MicVocal, Coffee, Music, Flame, Moon, ArrowRight } from "lucide-react";
 import Logo from "../components/Logo";
-import { API_URL } from "../utils";
+import { API_URL, authHeaders } from "../utils";
 
 const genres = [
     { name: 'Rock', icon: <Guitar size={16} />, color: 'bg-orange-50 text-orange-700 ring-orange-200' },
@@ -18,6 +18,8 @@ const genres = [
 
 export default function Welcome({ user, isNew, onContinue }) {
     const [chosen, setChosen] = useState([])
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState('')
 
     useEffect(() => {
         if(isNew === false) {
@@ -36,18 +38,32 @@ export default function Welcome({ user, isNew, onContinue }) {
             setChosen([...chosen, name])
         }
     }
-    async function save(){
-        const response=await fetch(API_URL + '/user/preferences', {
-            method: 'PATCH',
-            headers:{
-                'Content-Type': 'application/json','Authorization': 'Bearer '+localStorage.getItem('token')},
-                body: JSON.stringify({genres: chosen})});
-            if (response.ok){
-                onContinue(chosen);
-            }else{
-                console.error('No se pudieron guardar los géneros')
+    async function save() {
+        setError('')
+        setSaving(true)
+        try {
+            const response = await fetch(API_URL + '/user/preferences', {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ genres: chosen })
+            })
+            if (response.ok) {
+                onContinue(chosen)
+                return
             }
+            const data = await response.json()
+            setError(data.error || 'No se pudieron guardar tus géneros. Inténtalo de nuevo.')
+        } catch (err) {
+            console.error('Error al guardar géneros', err)
+            setError('No se pudo conectar con el servidor. Inténtalo de nuevo.')
         }
+        setSaving(false)
+    }
+
+    let buttonText = 'Continuar'
+    if (saving) {
+        buttonText = 'Guardando…'
+    }
     
 
     if (isNew) {
@@ -85,10 +101,13 @@ export default function Welcome({ user, isNew, onContinue }) {
                         })}
                     </div>
 
+                    {error && (
+                        <p role="alert" className="px-5 pb-3 text-xs text-red-500">{error}</p>
+                    )}
                     <div className="flex items-center justify-between border-t border-neutral-100 px-5 py-3">
                         <span className="text-xs text-neutral-500">{chosen.length} de 3 mínimo</span>
-                        <button disabled={chosen.length < 3} onClick={save} className="flex h-9 cursor-pointer items-center gap-2 rounded-md bg-neutral-900 px-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-                        Continuar <ArrowRight size={16}></ArrowRight>
+                        <button disabled={chosen.length < 3 || saving} onClick={save} className="flex h-9 cursor-pointer items-center gap-2 rounded-md bg-neutral-900 px-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+                        {buttonText} <ArrowRight size={16}></ArrowRight>
                         </button>
                     </div>
                 </div>
