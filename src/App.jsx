@@ -30,9 +30,7 @@ export default function App() {
   const [selectedArtist, setSelectedArtist] = useState('')
   const [artistFrom, setArtistFrom] = useState('home')
 
-  // Abre el perfil de un artista y recuerda desde qué página se llegó
   function openArtist(name) {
-    // Si ya estamos en un perfil de artista, se mantiene la página de origen
     if (page !== 'artist') {
       setArtistFrom(page)
     }
@@ -68,15 +66,12 @@ export default function App() {
     }
   }
 
-  // Pone una canción justo después de la que está sonando
   function addToQueue(song) {
-    // Si no suena nada, simplemente se reproduce
     if (!currentSong) {
       playSong(song, [song])
       return
     }
     const list = [...playList]
-    // Si ya estaba más adelante en la cola, se quita para no repetirla
     for (let i = list.length - 1; i > position; i--) {
       if (list[i].id === song.id) {
         list.splice(i, 1)
@@ -86,18 +81,15 @@ export default function App() {
     setPlayList(list)
   }
 
-  // index es la posición dentro de la cola (0 = la siguiente canción)
   function removeFromQueue(index) {
     const list = [...playList]
     list.splice(position + 1 + index, 1)
     setPlayList(list)
   }
 
-  // Sube (-1) o baja (+1) una canción dentro de la cola
   function moveInQueue(index, direction) {
     const from = position + 1 + index
     const to = from + direction
-    // No puede pasar por encima de la canción actual ni salirse de la lista
     if (to <= position || to >= playList.length) {
       return
     }
@@ -148,7 +140,6 @@ export default function App() {
       console.error('Error al guardar favorito', err)
     }
 
-    // Si el servidor no lo guardó, se devuelve el corazón a como estaba
     if (!saved) {
       if (isLiked) {
         setLikes(prev => [...prev, id])
@@ -179,7 +170,6 @@ export default function App() {
     loadRole()
   }
 
-  // Pregunta al backend el rol del usuario (viene dentro del token)
   function loadRole() {
     fetch(API_URL + '/protected', { headers: authHeaders() })
       .then(res => {
@@ -225,7 +215,6 @@ function loadPlaylists() {
 
 useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
-  // Carga el historial guardado en el servidor
   function loadHistory() {
     fetch(API_URL + '/user/history', { headers: authHeaders() })
       .then(res => {
@@ -235,7 +224,6 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
       .then(data => {
         const list = []
         for (const item of toList(data)) {
-          // Si la canción ya no existe en el catálogo, se salta
           if (item.song) {
             list.push({ song: item.song, playedAt: new Date(item.playedAt) })
           }
@@ -249,7 +237,6 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   useEffect(() => { if (user) loadHistory(); else setHistory([]) }, [user])
 
-  // El reproductor avisa cuando una canción alcanzó el umbral de escucha
   async function registerPlay(song, seconds) {
     try {
       const res = await fetch(API_URL + '/user/history', {
@@ -268,7 +255,6 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
     }
   }
 
-  // Al abrir o recargar la página, recupera la sesión si hay un token guardado
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (!token) {
@@ -349,5 +335,3 @@ useEffect(() => { if (user) loadPlaylists(); else setPlaylists([]) }, [user])
 
   return <Landing onLogin={() => setPage('login')} onRegister={() => setPage('register')} onTerms={openTerms} />
 }
-
-

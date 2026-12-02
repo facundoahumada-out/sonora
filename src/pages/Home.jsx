@@ -31,7 +31,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
     const [recLoading, setRecLoading] = useState(true);
     const [recError, setRecError] = useState('');
 
-    // Recomendaciones del backend según los géneros elegidos por el usuario
     useEffect(() => {
         if (!user) return;
         fetch(API_URL + '/user/recommendations', { headers: authHeaders() })
@@ -47,7 +46,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
         .finally(() => setRecLoading(false));
     }, [user]);
 
-    // Tendencias calculadas por el backend con las reproducciones de los últimos 7 días
     useEffect(() => {
         fetch(API_URL + '/songs/trending')
         .then(res => {
@@ -78,7 +76,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
     
     const newest = songs.filter((tmp) => tmp.release_date).sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 20);
 
-    // Años disponibles, sacados de las fechas de las canciones (del más nuevo al más antiguo)
     const years = [];
     for (const tmp of songs) {
         if (tmp.release_date) {
@@ -97,7 +94,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
             genres = tmp.genres.join(' ');
         }
 
-        // Filtro por género: la canción debe tener alguna etiqueta de ese género
         if (genreFilter) {
             const tags = GENRE_TAGS[genreFilter];
             let songTags = [];
@@ -109,7 +105,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
             }
         }
 
-        // Filtro por año: la fecha debe empezar con ese año
         if (yearFilter) {
             if (!tmp.release_date || !tmp.release_date.startsWith(yearFilter)) {
                 return false;
@@ -120,7 +115,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
         return text.includes(search);
     });
 
-    // Artistas cuyo nombre coincide con lo escrito (máximo 8)
     const matchingArtists = [];
     if (search) {
         for (const tmp of songs) {
@@ -158,7 +152,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
         onPlaySong(song, list);
     }
 
-    // Abre el popup de playlists para una canción
     function openMenu(e, song) {
         e.stopPropagation();
         setMenuError('');
@@ -169,7 +162,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
         setMenuSong(null);
     }
 
-    // Cierra el popup con la tecla Escape
     useEffect(() => {
         if (!menuSong) return;
         function handleEscape(e) {
@@ -181,7 +173,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
         return () => window.removeEventListener('keydown', handleEscape);
     }, [menuSong]);
 
-    // Botón que se repite en cada canción de las cuatro pestañas
     function playlistButton(song) {
         return (
             <>
@@ -194,7 +185,6 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
     function addToQueue(e, song) {
         e.stopPropagation();
         onAddToQueue(song);
-        // Muestra un ✓ por un momento para confirmar
         setQueuedId(song.id);
         setTimeout(() => setQueuedId(null), 1500);
     }

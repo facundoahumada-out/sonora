@@ -25,7 +25,6 @@ export default function Artist({ user, artistName, onLoad, onReturn, currentSong
             .finally(() => setLoading(false));
     }, []);
 
-    // Biografía del artista (si no tiene o falla, simplemente no se muestra)
     useEffect(() => {
         fetch(API_URL + '/artists/' + encodeURIComponent(artistName))
             .then(res => {
@@ -42,10 +41,8 @@ export default function Artist({ user, artistName, onLoad, onReturn, currentSong
             });
     }, [artistName]);
 
-    // Canciones de este artista
     const artistSongs = songs.filter(song => song.artist_name === artistName);
 
-    // Agrupa las canciones por álbum
     const albums = [];
     for (const song of artistSongs) {
         let name = 'Sin álbum';
@@ -64,7 +61,6 @@ export default function Artist({ user, artistName, onLoad, onReturn, currentSong
         album.count = album.count + 1;
     }
 
-    // Géneros de Sonora a los que pertenecen sus canciones
     const artistGenres = [];
     for (const genre of GENRES) {
         const tags = GENRE_TAGS[genre];

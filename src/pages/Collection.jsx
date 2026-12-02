@@ -92,7 +92,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         }
     };
 
-    // Abre una playlist y limpia lo que haya quedado de la anterior
     function openOnePlaylist(id) {
         setOpenId(id);
         setRenaming(false);
@@ -165,7 +164,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
 
    const favoriteSongs = allSongs.filter(song => likes.includes(String(song.id)))
 
-    // Canciones de la playlist abierta, en el orden guardado en la playlist
     let openSongs = []
     if (openPlaylist) {
         for (const songId of openPlaylist.songs) {
@@ -176,7 +174,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         }
     }
 
-    // Mueve una canción una posición hacia arriba (-1) o hacia abajo (+1)
     const moveSong = async (e, song, direction) => {
         e.stopPropagation();
         setActionError('');
@@ -187,7 +184,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         if (to < 0 || to >= order.length) {
             return;
         }
-        // Intercambia la canción con su vecina
         const neighbor = order[to];
         order[to] = order[from];
         order[from] = neighbor;
