@@ -84,6 +84,9 @@ export async function loadUsers() {
       });
     }
   }
+  // Cuenta de prueba con rol Administrador, con la misma contraseña
+  users.push({ mail: 'admin@sonora.test', password, name: 'Admin', rol: 'Administrador', genres: [] });
+
   await User.insertMany(users);
   await Play.insertMany(plays);
   console.log(`Se crearon ${users.length} usuarios y ${plays.length} reproducciones de prueba.`);

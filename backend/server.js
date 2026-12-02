@@ -119,6 +119,14 @@ const checkToken = (req, res, next) => {
   }
 };
 
+// Deja pasar solo a los usuarios con ese rol. Va después de checkToken, que deja el usuario en res.locals
+const checkRole = (rol) => (req, res, next) => {
+  if (res.locals.user.rol !== rol) {
+    return res.status(403).json({ error: 'No tienes permiso para esta acción' });
+  }
+  next();
+};
+
 app.get('/protected', checkToken, (req, res) => { 
   const user = res.locals.user;
   res.json({ mensaje: "Usuario confirmado", user: user });
@@ -406,6 +414,97 @@ app.get('/user/recommendations', checkToken, async (req, res) => {
     res.json(recommendations);
   }catch(error){
     res.status(500).json({ error: 'No se pudieron obtener las recomendaciones' });
+  }
+});
+
+// Administración: todas las rutas exigen sesión y rol Administrador
+
+// Todas las canciones, también las deshabilitadas, para poder volver a habilitarlas
+app.get('/admin/songs', checkToken, checkRole('Administrador'), async (req, res) => {
+  try{
+    const songs = await Song.find().sort({ title: 1 });
+    res.json(songs);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener las canciones' });
+  }
+});
+
+// Habilita, deshabilita o edita una canción; solo cambia los campos que lleguen
+app.patch('/admin/songs/update', checkToken, checkRole('Administrador'), async (req, res) => {
+  const { song_id, isActive, title, artist_name, album_name, genres } = req.body;
+  if (typeof song_id !== 'string' || song_id === '') {
+    return res.status(400).json({ error: 'Falta la canción' });
+  }
+  const changes = {};
+  if (isActive !== undefined) {
+    if (typeof isActive !== 'boolean') {
+      return res.status(400).json({ error: 'isActive debe ser verdadero o falso' });
+    }
+    changes.isActive = isActive;
+  }
+  for (const [field, value] of Object.entries({ title, artist_name, album_name })) {
+    if (value !== undefined) {
+      if (typeof value !== 'string') {
+        return res.status(400).json({ error: `El campo ${field} debe ser texto` });
+      }
+      changes[field] = value;
+    }
+  }
+  if (genres !== undefined) {
+    if (!Array.isArray(genres) || !genres.every(g => typeof g === 'string')) {
+      return res.status(400).json({ error: 'Los géneros deben ser una lista de textos' });
+    }
+    changes.genres = genres;
+  }
+  if (Object.keys(changes).length === 0) {
+    return res.status(400).json({ error: 'No se envió ningún cambio' });
+  }
+  try{
+    const song = await Song.findOneAndUpdate({ id: song_id }, { $set: changes }, { new: true, runValidators: true });
+    if (!song) {
+      return res.status(404).json({ error: 'La canción no existe' });
+    }
+    res.json(song);
+  }catch(error){
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: Object.values(error.errors)[0].message });
+    }
+    res.status(500).json({ error: 'No se pudo actualizar la canción' });
+  }
+});
+
+// Lista de usuarios, solo con los datos que usa el panel
+app.get('/admin/users', checkToken, checkRole('Administrador'), async (req, res) => {
+  try{
+    const users = await User.find({}, { mail: 1, name: 1, rol: 1 }).sort({ createdAt: -1 });
+    res.json(users);
+  }catch(error){
+    res.status(500).json({ error: 'No se pudieron obtener los usuarios' });
+  }
+});
+
+// Cambia el rol de un usuario. El cambio se aplica cuando ese usuario vuelve a iniciar sesión
+app.patch('/admin/users/role', checkToken, checkRole('Administrador'), async (req, res) => {
+  const { user_id, rol } = req.body;
+  if (!['Oyente', 'Artista', 'Administrador'].includes(rol)) {
+    return res.status(400).json({ error: 'Rol no válido' });
+  }
+  try{
+    const user = await User.findById(user_id);
+    if (!user) {
+      return res.status(404).json({ error: 'El usuario no existe' });
+    }
+    if (user.mail === res.locals.user.mail && rol !== 'Administrador') {
+      return res.status(400).json({ error: 'No puedes quitarte el rol de administrador a ti mismo' });
+    }
+    user.rol = rol;
+    await user.save();
+    res.json({ mensaje: 'Rol actualizado' });
+  }catch(error){
+    if (error.name === 'CastError') {
+      return res.status(400).json({ error: 'Usuario inválido' });
+    }
+    res.status(500).json({ error: 'No se pudo cambiar el rol' });
   }
 });
 
