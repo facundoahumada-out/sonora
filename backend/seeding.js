@@ -69,7 +69,12 @@ export async function loadUsers() {
     for (let j = 0; j < 15; j++) {
       const tags = GENRE_TAGS[random(genres)];
       const options = songs.filter(s => (s.genres || []).some(t => tags.includes(t)));
-      const song = random(options.length > 0 ? options : songs);
+      // Si no hay canciones de sus géneros, se elige cualquiera del catálogo
+      let pool = songs;
+      if (options.length > 0) {
+        pool = options;
+      }
+      const song = random(pool);
       const daysAgo = Math.random() * 14;
       plays.push({
         user_mail: mail,

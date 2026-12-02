@@ -11,10 +11,9 @@ const sections = [
     { id: 'paraTi', name: 'Para ti'},
     { id: 'tendencias', name: 'Tendencias' },
     { id: 'novedades', name: 'Novedades'},
-    { id: 'reciente', name: 'Recientes'},
 ]
 
-export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, history, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue, onOpenArtist }) {
+export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, likes, onToggleLike, playlists, reloadPlaylists, onAddToQueue, onOpenArtist }) {
     const [section, setSection] = useState('busqueda')
     const [menuSong, setMenuSong] = useState(null);
     const [menuError, setMenuError] = useState('');
@@ -153,16 +152,6 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
     function clearFilters() {
         setGenreFilter('');
         setYearFilter('');
-    }
-
-    const recent = [];
-    for (const item of history) {
-        if (!recent.some((tmp) => tmp.id === item.song.id)) {
-            recent.push(item.song);
-        }
-        if (recent.length === 10) {
-            break;
-        }
     }
 
     function play(song, list) {
@@ -372,20 +361,12 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
-                {section === 'reciente' && recent.length === 0 && (
-                    <p className="py-10 text-center text-neutral-400">Aún no has escuchado canciones.</p>
-                )}
-                {section === 'reciente' && recent.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, recent)}>
-                        {playlistButton(tmp)}
-                    </SongRow>
-                ))}
             </main>
 
             {menuSong && (
-                <div>
-                    <div onClick={closeMenu} className="fixed inset-0 z-40 bg-black/20"></div>
-                    <div role="dialog" aria-modal="true" aria-label="Agregar a playlist" className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-neutral-100 bg-white p-2 shadow-xl">
+                <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+                    <div onClick={closeMenu} className="absolute inset-0 bg-black/20"></div>
+                    <div role="dialog" aria-modal="true" aria-label="Agregar a playlist" className="relative w-full max-w-sm rounded-xl border border-neutral-100 bg-white p-2 shadow-xl">
                         <div className="flex items-start justify-between px-2 py-1.5">
                             <div className="min-w-0">
                                 <p className="font-medium">Agregar a playlist</p>
@@ -403,8 +384,8 @@ export default function Home ({ user, isAdmin, onLoad, currentSong, onPlaySong, 
                             <div className="mt-1 flex max-h-64 flex-col gap-1 overflow-y-auto">
                                 {playlists.map(pl => (
                                     <button key={pl._id} onClick={() => addToPlaylist(pl._id, menuSong)} className="cursor-pointer flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-neutral-50">
-                                        <span className="font-medium">{pl.name}</span>
-                                        <span className="text-xs text-neutral-400">{songCountText(pl)}</span>
+                                        <span className="min-w-0 truncate font-medium">{pl.name}</span>
+                                        <span className="ml-3 shrink-0 text-xs text-neutral-400">{songCountText(pl)}</span>
                                     </button>
                                 ))}
                             </div>

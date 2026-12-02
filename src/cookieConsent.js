@@ -64,8 +64,19 @@ CookieConsent.run({
 // Funciones para usar la cookie de volumen desde el reproductor
 export function leerVolumen(porDefecto = 70) {
     if (!CookieConsent.acceptedCategory('preferences')) return porDefecto;
-    const valor = Number(document.cookie.split('; ').find(c => c.startsWith(COOKIE_VOLUMEN + '='))?.split('=')[1]);
-    return Number.isFinite(valor) && valor >= 0 && valor <= 100 ? valor : porDefecto;
+
+    // Busca la cookie "sonora_volumen=..." entre todas las cookies
+    const cookie = document.cookie.split('; ').find(c => c.startsWith(COOKIE_VOLUMEN + '='));
+    if (!cookie) {
+        return porDefecto;
+    }
+
+    // "sonora_volumen=70" -> 70
+    const valor = Number(cookie.split('=')[1]);
+    if (Number.isFinite(valor) && valor >= 0 && valor <= 100) {
+        return valor;
+    }
+    return porDefecto;
 }
 
 export function guardarVolumen(volumen) {
