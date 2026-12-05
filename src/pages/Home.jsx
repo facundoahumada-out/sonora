@@ -340,14 +340,12 @@ export default function Home ({ user, isAdmin, isArtist, onLoad, currentSong, on
                     <p className="py-10 text-center text-neutral-400">Aún no hay reproducciones esta semana.</p>
                 )}
                 {section === 'tendencias' && trending.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, trending)}>
-                        <div>{playsText(tmp.weekPlays)}</div>
+                    <SongRow key={tmp.id} song={tmp} detail={playsText(tmp.weekPlays)} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, trending)}>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
                 {section === 'novedades' && newest.map((tmp) => (
-                    <SongRow key={tmp.id} song={tmp} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, newest)}>
-                        <div>{new Date(tmp.release_date + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                    <SongRow key={tmp.id} song={tmp} detail={new Date(tmp.release_date + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })} onArtistClick={onOpenArtist} active={isCurrent(tmp)} onPlay={() => play(tmp, newest)}>
                         {playlistButton(tmp)}
                     </SongRow>
                 ))}
