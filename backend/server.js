@@ -14,7 +14,7 @@ import Artist from './models/Artist.js';
 const app = express();
 const saltRounds = 10;
 
-app.use(cors()); 
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN })); 
 app.use(express.json()); 
 
 app.post('/register', async(req, res)=>{
