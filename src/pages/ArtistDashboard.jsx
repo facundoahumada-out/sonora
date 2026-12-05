@@ -11,7 +11,6 @@ export default function ArtistDashboard({ user, isAdmin, isArtist, onLoad }) {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
-    // Biografía
     const [bio, setBio] = useState('')
     const [saving, setSaving] = useState(false)
     const [bioError, setBioError] = useState('')
@@ -76,7 +75,6 @@ export default function ArtistDashboard({ user, isAdmin, isArtist, onLoad }) {
         setSaving(false);
     }
 
-    // Resumen: reproducciones totales y canción más escuchada
     let totalPlays = 0;
     let topSong = null;
     for (const song of songs) {

@@ -1,5 +1,3 @@
-// Configuración basada en el demo oficial "demo_basic" de orestbida/cookieconsent (v3)
-// https://github.com/orestbida/cookieconsent/tree/master/demo/demo_basic
 import 'vanilla-cookieconsent/dist/cookieconsent.css';
 import * as CookieConsent from 'vanilla-cookieconsent';
 
@@ -7,7 +5,7 @@ export const COOKIE_VOLUMEN = 'sonora_volumen';
 
 CookieConsent.run({
     cookie: {
-        name: 'cc_cookie', // cookie donde la librería guarda la decisión del usuario
+        name: 'cc_cookie',
     },
 
     guiOptions: {
@@ -18,7 +16,6 @@ CookieConsent.run({
     categories: {
         necessary: { readOnly: true, enabled: true },
         preferences: {
-            // Si el usuario rechaza esta categoría, la librería borra esta cookie sola
             autoClear: { cookies: [{ name: COOKIE_VOLUMEN }] },
         },
     },
@@ -61,17 +58,14 @@ CookieConsent.run({
     },
 });
 
-// Funciones para usar la cookie de volumen desde el reproductor
 export function leerVolumen(porDefecto = 70) {
     if (!CookieConsent.acceptedCategory('preferences')) return porDefecto;
 
-    // Busca la cookie "sonora_volumen=..." entre todas las cookies
     const cookie = document.cookie.split('; ').find(c => c.startsWith(COOKIE_VOLUMEN + '='));
     if (!cookie) {
         return porDefecto;
     }
 
-    // "sonora_volumen=70" -> 70
     const valor = Number(cookie.split('=')[1]);
     if (Number.isFinite(valor) && valor >= 0 && valor <= 100) {
         return valor;
@@ -80,11 +74,10 @@ export function leerVolumen(porDefecto = 70) {
 }
 
 export function guardarVolumen(volumen) {
-    if (!CookieConsent.acceptedCategory('preferences')) return; // sin permiso, no se guarda nada
+    if (!CookieConsent.acceptedCategory('preferences')) return;
     document.cookie = `${COOKIE_VOLUMEN}=${volumen}; max-age=${60 * 60 * 24 * 180}; path=/; SameSite=Lax`;
 }
 
-// Abre el panel de preferencias
 export function abrirPreferenciasCookies() {
     CookieConsent.showPreferences();
 }

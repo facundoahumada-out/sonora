@@ -6,6 +6,8 @@ import SongRow from "../components/SongRow";
 import { authHeaders, API_URL } from "../utils";
 import { toList, songCountText } from "../utils";
 
+const NAME_MAX = 50
+
 const sections = [
     { id: 'playlists', name: 'Playlists'},
     { id: 'favoritos', name: 'Favoritos' },
@@ -46,8 +48,8 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
             setNameError('El nombre de la playlist es requerido');
             return;
         }
-        if(name.length>40){
-            setNameError('El nombre de la playlist no puede superar los 40 caracteres');
+        if (name.length > NAME_MAX) {
+            setNameError('El nombre de la playlist no puede superar los ' + NAME_MAX + ' caracteres');
             return;
         }
         setNameError('');
@@ -92,7 +94,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         }
     };
 
-    // Abre una playlist y limpia lo que haya quedado de la anterior
     function openOnePlaylist(id) {
         setOpenId(id);
         setRenaming(false);
@@ -112,8 +113,8 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
             setRenameError('El nombre de la playlist es requerido');
             return;
         }
-        if (name.length > 40) {
-            setRenameError('El nombre de la playlist no puede superar los 40 caracteres');
+        if (name.length > NAME_MAX) {
+            setRenameError('El nombre de la playlist no puede superar los ' + NAME_MAX + ' caracteres');
             return;
         }
         setRenameError('');
@@ -165,7 +166,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
 
    const favoriteSongs = allSongs.filter(song => likes.includes(String(song.id)))
 
-    // Canciones de la playlist abierta, en el orden guardado en la playlist
     let openSongs = []
     if (openPlaylist) {
         for (const songId of openPlaylist.songs) {
@@ -176,7 +176,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         }
     }
 
-    // Mueve una canción una posición hacia arriba (-1) o hacia abajo (+1)
     const moveSong = async (e, song, direction) => {
         e.stopPropagation();
         setActionError('');
@@ -187,7 +186,6 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
         if (to < 0 || to >= order.length) {
             return;
         }
-        // Intercambia la canción con su vecina
         const neighbor = order[to];
         order[to] = order[from];
         order[from] = neighbor;
@@ -253,7 +251,7 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
                             <form onSubmit={(e) => { e.preventDefault(); renamePlaylist(); }} className="mb-3 flex flex-col gap-1.5">
                                 <label htmlFor="playlist-rename" className="text-xs font-medium text-neutral-500">Nuevo nombre</label>
                                 <div className="flex gap-2">
-                                    <input id="playlist-rename" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-900"></input>
+                                    <input id="playlist-rename" maxLength={NAME_MAX} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-900"></input>
                                     <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-md bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">Guardar</button>
                                     <button type="button" onClick={() => setRenaming(false)} className="h-9 shrink-0 cursor-pointer rounded-md px-3 text-sm text-neutral-500 hover:text-neutral-900">Cancelar</button>
                                 </div>
@@ -280,7 +278,7 @@ export default function Collection ({ user, isAdmin, isArtist, onLoad, currentSo
                         <form onSubmit={(e) => { e.preventDefault(); createPlaylist(); }} className="mb-5 flex flex-col gap-1.5">
                             <label htmlFor="playlist-name" className="text-xs font-medium text-neutral-500">Nombre de la playlist</label>
                             <div className="flex gap-2">
-                                <input id="playlist-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva playlist" className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"></input>
+                                <input id="playlist-name" maxLength={NAME_MAX} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva playlist" className="h-9 min-w-0 flex-1 rounded-md border border-neutral-200 px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"></input>
                                 <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-md bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">Crear playlist</button>
                             </div>
                             {nameError && <p className="text-xs text-red-500">{nameError}</p>}

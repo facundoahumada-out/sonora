@@ -15,14 +15,12 @@ const inputClass = 'h-9 w-full rounded-md border border-neutral-200 px-3 text-sm
 export default function Admin({ user, isAdmin, onLoad }) {
     const [section, setSection] = useState('canciones')
 
-    // Canciones
     const [songs, setSongs] = useState([])
     const [songsLoading, setSongsLoading] = useState(true)
     const [songsError, setSongsError] = useState('')
     const [query, setQuery] = useState('')
     const [songActionError, setSongActionError] = useState('')
 
-    // Edición de una canción
     const [editingId, setEditingId] = useState(null)
     const [editTitle, setEditTitle] = useState('')
     const [editArtist, setEditArtist] = useState('')
@@ -30,11 +28,14 @@ export default function Admin({ user, isAdmin, onLoad }) {
     const [editGenres, setEditGenres] = useState('')
     const [editError, setEditError] = useState('')
 
-    // Usuarios
     const [users, setUsers] = useState([])
     const [usersLoading, setUsersLoading] = useState(true)
     const [usersError, setUsersError] = useState('')
     const [userActionError, setUserActionError] = useState('')
+
+    const [artistFor, setArtistFor] = useState(null)
+    const [artistInput, setArtistInput] = useState('')
+    const [artistError, setArtistError] = useState('')
 
     function loadSongs() {
         fetch(API_URL + '/admin/songs', { headers: authHeaders() })
@@ -76,7 +77,6 @@ export default function Admin({ user, isAdmin, onLoad }) {
         loadUsers();
     }, [isAdmin]);
 
-    // Envía cambios de una canción al backend; devuelve el mensaje de error o '' si salió bien
     async function updateSong(changes) {
         try {
             const res = await fetch(API_URL + '/admin/songs/update', {
@@ -136,7 +136,6 @@ export default function Admin({ user, isAdmin, onLoad }) {
             setEditError('El artista es obligatorio');
             return;
         }
-        // "rock, indie , pop" -> ['rock', 'indie', 'pop']
         const genres = editGenres.split(',').map(g => g.trim()).filter(g => g !== '');
 
         setEditError('');
@@ -154,25 +153,65 @@ export default function Admin({ user, isAdmin, onLoad }) {
         }
     }
 
-    async function changeRole(targetUser, rol) {
-        setUserActionError('');
+    async function sendRole(body) {
         try {
             const res = await fetch(API_URL + '/admin/users/role', {
                 method: 'PATCH',
                 headers: authHeaders(),
-                body: JSON.stringify({ user_id: targetUser._id, rol: rol })
+                body: JSON.stringify(body)
             });
             if (res.ok) {
                 loadUsers();
-            } else {
-                const data = await res.json();
-                setUserActionError(data.error || 'No se pudo cambiar el rol');
+                return '';
             }
+            const data = await res.json();
+            return data.error || 'No se pudo cambiar el rol';
         } catch (err) {
             console.error('Error al cambiar rol', err);
-            setUserActionError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+            return 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
         }
     }
+
+    async function changeRole(targetUser, rol) {
+        setUserActionError('');
+        if (rol === 'Artista') {
+            setArtistFor(targetUser._id);
+            let current = '';
+            if (targetUser.artist_name) {
+                current = targetUser.artist_name;
+            }
+            setArtistInput(current);
+            setArtistError('');
+            return;
+        }
+        setArtistFor(null);
+        const message = await sendRole({ user_id: targetUser._id, rol: rol });
+        setUserActionError(message);
+    }
+
+    async function assignArtist(e, targetUser) {
+        e.preventDefault();
+        const name = artistInput.trim();
+        if (!name) {
+            setArtistError('Escribe el nombre del artista');
+            return;
+        }
+        setArtistError('');
+        const message = await sendRole({ user_id: targetUser._id, rol: 'Artista', artist_name: name });
+        if (message) {
+            setArtistError(message);
+        } else {
+            setArtistFor(null);
+        }
+    }
+
+    const artistNames = [];
+    for (const song of songs) {
+        if (song.artist_name && !artistNames.includes(song.artist_name)) {
+            artistNames.push(song.artist_name);
+        }
+    }
+    artistNames.sort();
 
     const search = query.trim().toLowerCase();
     const shownSongs = songs.filter(song => {
@@ -286,20 +325,48 @@ export default function Admin({ user, isAdmin, onLoad }) {
                         )}
 
                         <div className="flex flex-col gap-2">
-                            {users.map(tmp => (
-                                <div key={tmp._id} className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-100 p-3">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-medium">{tmp.name}</p>
-                                        <p className="truncate text-xs text-neutral-400">{tmp.mail}</p>
+                            {users.map(tmp => {
+                                let shownRole = tmp.rol;
+                                if (artistFor === tmp._id) {
+                                    shownRole = 'Artista';
+                                }
+                                return (
+                                    <div key={tmp._id} className="rounded-lg border border-neutral-100 p-3">
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium">{tmp.name}</p>
+                                                <p className="truncate text-xs text-neutral-400">
+                                                    {tmp.mail}
+                                                    {tmp.rol === 'Artista' && tmp.artist_name && <span> · {tmp.artist_name}</span>}
+                                                </p>
+                                            </div>
+                                            <label htmlFor={'rol-' + tmp._id} className="sr-only">Rol de {tmp.name}</label>
+                                            <select id={'rol-' + tmp._id} value={shownRole} onChange={(e) => changeRole(tmp, e.target.value)} className="h-8 cursor-pointer rounded-md border border-neutral-200 bg-white px-2 text-sm outline-none focus:border-neutral-900">
+                                                {ROLES.map(rol => (
+                                                    <option key={rol} value={rol}>{rol}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        {artistFor === tmp._id && (
+                                            <form onSubmit={(e) => assignArtist(e, tmp)} className="mt-3 flex flex-col gap-1.5 border-t border-neutral-100 pt-3">
+                                                <label htmlFor={'artist-' + tmp._id} className="text-xs font-medium text-neutral-500">Artista del catálogo</label>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <input id={'artist-' + tmp._id} list="admin-artists" value={artistInput} onChange={(e) => setArtistInput(e.target.value)} placeholder="Nombre exacto del artista" className={inputClass + ' min-w-0 flex-1'}></input>
+                                                    <button type="submit" className="h-9 cursor-pointer rounded-md bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-neutral-700">Asignar</button>
+                                                    <button type="button" onClick={() => setArtistFor(null)} className="h-9 cursor-pointer rounded-md px-3 text-sm text-neutral-500 hover:text-neutral-900">Cancelar</button>
+                                                </div>
+                                                {artistError && <p role="alert" className="text-xs text-red-500">{artistError}</p>}
+                                            </form>
+                                        )}
                                     </div>
-                                    <label htmlFor={'rol-' + tmp._id} className="sr-only">Rol de {tmp.name}</label>
-                                    <select id={'rol-' + tmp._id} value={tmp.rol} onChange={(e) => changeRole(tmp, e.target.value)} className="h-8 cursor-pointer rounded-md border border-neutral-200 bg-white px-2 text-sm outline-none focus:border-neutral-900">
-                                        {ROLES.map(rol => (
-                                            <option key={rol} value={rol}>{rol}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            ))}
+                                );
+                            })}
+                            <datalist id="admin-artists">
+                                {artistNames.map(name => (
+                                    <option key={name} value={name}></option>
+                                ))}
+                            </datalist>
                         </div>
                     </div>
                 )}

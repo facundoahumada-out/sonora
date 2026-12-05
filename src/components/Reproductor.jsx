@@ -35,13 +35,12 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
     const [playlistError, setPlaylistError] = useState('')
     const [controls, setControls] = useState(false)
     const audioRef=useRef(null);
-    // Para el historial: segundos escuchados de la canción actual
     const listenedRef = useRef(0);
     const lastTimeRef = useRef(0);
     const registeredRef = useRef(false);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(() => leerVolumen(70)); // Lee el volumen guardado con la cookie o usa 70 como valor predeterminado
+    const [volume, setVolume] = useState(() => leerVolumen(70));
     const [muted, setMuted] = useState(false);
     const silent = muted || volume === 0;
 
@@ -94,19 +93,16 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
         setTime(value);
     }
 
-    // Se ejecuta en cada actualización del audio (varias veces por segundo)
     function handleTimeUpdate(e) {
         const now = e.currentTarget.currentTime;
         setTime(now);
 
-        // Solo se suma si avanzó poco; un salto grande es porque se movió la barra
         const diff = now - lastTimeRef.current;
         if (diff > 0 && diff < 2) {
             listenedRef.current = listenedRef.current + diff;
         }
         lastTimeRef.current = now;
 
-        // Umbral del backend: 30 segundos, o la mitad si la canción es más corta
         if (currentSong && !registeredRef.current) {
             const threshold = Math.min(30, currentSong.duration / 2);
             if (listenedRef.current >= threshold) {
@@ -118,7 +114,6 @@ export default function Reproductor ({currentSong, playing, setPlaying, user, li
 
     useEffect(() => {
         setTime(0);
-        // Canción nueva: se reinicia el conteo
         listenedRef.current = 0;
         lastTimeRef.current = 0;
         registeredRef.current = false;
